@@ -1,14 +1,16 @@
 import socket  # noqa: F401
 import asyncio
-import threading
 
 
-async def handler(connection: socket.socket):
+async def handler(reader, writer):   
      while True:
-        data = connection.recv(1024)
+        data = await reader.read(1024)
         if not data:
-            break 
-        connection.sendall(b'+PONG\r\n')
+            break
+        writer.write(b'+PONG\r\n')  
+        await writer.drain()     
+
+     writer.close()
             
 
 
@@ -18,11 +20,11 @@ async def main():
 
     # Uncomment the code below to pass the first stage
     #
-    server_socket = socket.create_server(("localhost", 6379), reuse_port=True)
-    while True:
-        connection , _ = server_socket.accept()
-        await handler(connection)
+    server = await asyncio.start_server(handler, "localhost", 6379) 
+
+    async with server:
+        await server.serve_forever()
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
