@@ -12,7 +12,8 @@ def main():
     while True:
         data = connection.recv(1024)
         if not data:
-            connection.sendall(b'+PONG\r\n')
+            break
+        connection.sendall(b'+PONG\r\n')
 
 
 
