@@ -10,10 +10,10 @@ async def handler(reader, writer):
         if not data:
             break
         elif  parts[2] == b'SET':
-            if parts[8] == b'PX':
+            if len(parts)> 7 and parts[8] == b'PX':
                 times = time.time() +int( parts[10])/1000
                 ans[parts[4]] = (parts[6], times)
-            elif  parts[8] == b'EX':
+            elif  len(parts)> 7  and parts[8] == b'EX':
                 times = time.time() +int( parts[10])
                 ans[parts[4]] = (parts[6], times)
             else:
