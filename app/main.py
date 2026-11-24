@@ -15,7 +15,7 @@ async def handler(reader, writer):
         elif parts[2] == b'GET':
             arg = ans.get(parts[4], None)
             if arg:
-                writer.write(b'$' + str(arg).encode() + b'\r\n' + arg + b'\r\n')
+                writer.write(b'$' + str(len(arg)).encode() + b'\r\n' + arg + b'\r\n')
             else:
                 writer.write(b'$' + '-1'.encode() + b'\r\n')
                 
