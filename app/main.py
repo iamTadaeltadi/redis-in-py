@@ -23,7 +23,7 @@ async def handler(reader, writer):
         elif parts[2] == b'GET':
             arg = ans.get(parts[4], None)
             if arg and arg[1] > time.time():
-                writer.write(b'$' + str(len(arg)).encode() + b'\r\n' + arg + b'\r\n')
+                writer.write(b'$' + str(len(arg[0])).encode() + b'\r\n' + arg + b'\r\n')
             else:
                 writer.write(b'$' + '-1'.encode() + b'\r\n')
                 del ans[arg]
