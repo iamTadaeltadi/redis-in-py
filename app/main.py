@@ -17,7 +17,7 @@ async def handler(reader, writer):
             if arg:
                 writer.write(b'$' + str(2).encode() + b'\r\n' + arg + b'\r\n')
             else:
-                writer.write(b'$' + '-1' + b'\r\n')
+                writer.write(b'$' + '-1'.encode() + b'\r\n')
                 
         elif parts[2] == b'ECHO':
             arg = parts[4]
