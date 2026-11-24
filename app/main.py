@@ -9,7 +9,8 @@ async def handler(reader, writer):
         if not data:
             break
         if parts[2] == b'ECHO':
-            writer.write(f"b'{parts[4]}\r\n'")  
+            arg = parts[4]
+            writer.write(b'$' + str(len(arg)).encode() + b'\r\n' + arg + b'\r\n')
         else:
             writer.write(b'+PONG\r\n')  
         await writer.drain()     
