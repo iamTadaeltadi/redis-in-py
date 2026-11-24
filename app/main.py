@@ -3,8 +3,8 @@ import asyncio
 
 
 async def handler(reader, writer):
+    ans = {}
     while True:
-        ans = {}
         data = await reader.read(1024)
         parts = data.split(b'\r\n')
         if not data:
