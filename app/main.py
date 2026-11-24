@@ -11,7 +11,7 @@ async def handler(reader, writer):
             break
         elif  parts[2] == b'SET':
             ans[parts[4]] = parts[6]
-            writer.write(b'$' + str(2).encode() + b'\r\n' + b'OK' + b'\r\n')
+            writer.write(b'+OK' + b'\r\n')
         elif parts[2] == b'GET':
             arg = ans.get(parts[4], None)
             if arg:
