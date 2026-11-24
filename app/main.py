@@ -8,8 +8,8 @@ async def handler(reader, writer):
         parts = data.split(b'\r\n')
         if not data:
             break
-        if parts[2] == "ECHO":
-            writer.write(b'ECHO\r\n')  
+        if parts[2] == b'ECHO':
+            writer.write(f"b'{parts[4]}\r\n'")  
         else:
             writer.write(b'+PONG\r\n')  
         await writer.drain()     
