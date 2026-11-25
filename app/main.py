@@ -15,9 +15,10 @@ async def handler(reader, writer):
                 listt.append(parts[6])
             writer.write(b':' + str(len(listt)).encode() + b'\r\n')
         elif  parts[2] == b'LRANGE':
-            x = b"*" + str(len(listt)).encode() + b"\r\n"
+           
             first = int(parts[6])
             last = int(parts[8])
+            x = b"*" + str(len(listt[first:last+1])).encode() + b"\r\n"
             for i in range(first, last +1):
                 x += b'$' + str(len(listt[i])).encode() +  b"\r\n" +  listt[i] + b'\r\n'
             writer.write(x)
