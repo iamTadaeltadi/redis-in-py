@@ -15,6 +15,10 @@ async def handler(reader, writer):
             for i in range(6,len(parts),2):
                 listt[parts[4]].append(parts[i])
             writer.write(b':' + str(len(listt[parts[4]])).encode() + b'\r\n')
+        elif  parts[2] == b'LPUSH':
+            for i in range(6,len(parts),2):
+                listt[parts[4]].insert(0,parts[i])
+            writer.write(b':' + str(len(listt[parts[4]])).encode() + b'\r\n')
         elif  parts[2] == b'LRANGE':
             element = listt[parts[4]]
             first = int(parts[6])
