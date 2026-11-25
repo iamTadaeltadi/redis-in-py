@@ -23,7 +23,7 @@ async def handler(reader, writer):
             writer.write(b':' + str(len(listt[parts[4]])).encode() + b'\r\n')
         elif  parts[2] == b'LPOP':
             x = listt[parts[4]].pop(0)
-            writer.write(b'$' + str(len(listt[parts[4]])).encode() +  b'\r\n' + str(x).encode() + b'\r\n')
+            writer.write(b'$' + str(len(listt[parts[4]])).encode() +  b'\r\n' + x + b'\r\n')
         elif  parts[2] == b'LRANGE':
             element = listt[parts[4]]
             first = int(parts[6])
