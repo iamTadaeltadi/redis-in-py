@@ -12,7 +12,7 @@ async def handler(reader, writer):
             break
         elif  parts[2] == b'RPUSH':
             listt.append(parts[6])
-            writer.write(b'(integer)' + str(len(listt)).encode() + b'\r\n')
+            writer.write(b':' + str(len(listt)).encode() + b'\r\n')
 
         elif  parts[2] == b'SET':
             if len(parts)> 9 and parts[8] == b'PX':
