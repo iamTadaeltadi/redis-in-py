@@ -21,7 +21,7 @@ async def handler(reader, writer):
             last = int(parts[8])
             x = b"*" + str(len(listt[parts[4]][first:last+1])).encode() + b"\r\n"
             for i in range(first, min(len(listt[parts[4]]), last +1)):
-                x += b'$' + str(len(listt[parts[4]])).encode() +  b"\r\n" +  listt[parts[4]] + b'\r\n'
+                x += b'$' + str(len(listt[parts[4]][i])).encode() +  b"\r\n" +  listt[parts[4]][i] + b'\r\n'
             writer.write(x)
 
             
