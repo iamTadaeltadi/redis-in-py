@@ -21,10 +21,10 @@ async def handler(reader, writer):
             last = int(parts[8])
             if first < 0:
                 first = -first 
-                first = min(len(element) - first, 0)
+                first = max(len(element) - first, 0)
             if last < 0:
                 last = -last 
-                last = min(len(element) - last,0)
+                last = max(len(element) - last,0)
             print(first, last)
             x = b"*" + str(len(element[first:last+1])).encode() + b"\r\n"
             for i in range(first, min(len(element), last +1)):
