@@ -17,13 +17,19 @@ async def handler(reader, writer):
             writer.write(b':' + str(len(listt[parts[4]])).encode() + b'\r\n')
         elif  parts[2] == b'LRANGE':
             element = listt[parts[4]]
-           
             first = int(parts[6])
             last = int(parts[8])
+            if first < 0:
+                first = -first 
+                first = min(len(element) - last, 0)
+            if last < 0:
+                last = -last 
+                last = min(len(element) - last,0)
+            
             x = b"*" + str(len(element[first:last+1])).encode() + b"\r\n"
             for i in range(first, min(len(element), last +1)):
                 x += b'$' + str(len(element[i])).encode() +  b"\r\n" +  element[i] + b'\r\n'
-                print(x)
+                # print(x),
             writer.write(x)
 
             
