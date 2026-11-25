@@ -22,8 +22,8 @@ async def handler(reader, writer):
         elif  parts[2] == b'LLEN':
             writer.write(b':' + str(len(listt[parts[4]])).encode() + b'\r\n')
         elif  parts[2] == b'LPOP':
-            listt[parts[4]].pop(0)
-            writer.write(b'$' + str(len(listt[parts[4]])).encode() +  b'\r\n' + b"none" + b'\r\n')
+            x = listt[parts[4]].pop(0)
+            writer.write(b'$' + str(len(listt[parts[4]])).encode() +  b'\r\n' + str(x).encode() + b'\r\n')
         elif  parts[2] == b'LRANGE':
             element = listt[parts[4]]
             first = int(parts[6])
