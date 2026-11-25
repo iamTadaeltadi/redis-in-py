@@ -11,7 +11,7 @@ async def handler(reader, writer):
         if not data:
             break
         elif  parts[2] == b'RPUSH':
-            for i in range(len(6,len(parts),2)):
+            for i in range(6,len(parts),2):
                 listt.append(parts[6])
             writer.write(b':' + str(len(listt)).encode() + b'\r\n')
 
