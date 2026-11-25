@@ -10,8 +10,8 @@ async def handler(reader, writer):
         parts = data.split(b'\r\n')
         if not data:
             break
-        elif  parts[2] == b'list_key':
-            listt.append(parts[4])
+        elif  parts[2] == b'RPUSH':
+            listt.append(parts[6])
             writer.write(b'(integer)' + str(len(listt)).encode() + b'\r\n')
 
         elif  parts[2] == b'SET':
