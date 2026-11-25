@@ -12,7 +12,7 @@ async def handler(reader, writer):
             break
         elif  parts[2] == b'RPUSH':
             for i in range(6,len(parts),2):
-                listt.append(parts[6])
+                listt.append(parts[i])
             writer.write(b':' + str(len(listt)).encode() + b'\r\n')
         elif  parts[2] == b'LRANGE':
            
