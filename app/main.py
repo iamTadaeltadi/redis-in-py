@@ -13,15 +13,16 @@ async def handler(reader, writer):
             break
         elif  parts[2] == b'RPUSH':
             for i in range(6,len(parts),2):
-                listt[parts[4]].append(parts[i])
+                element.append(parts[i])
             writer.write(b':' + str(len(listt)).encode() + b'\r\n')
         elif  parts[2] == b'LRANGE':
+            element = listt[parts[4]]
            
             first = int(parts[6])
             last = int(parts[8])
-            x = b"*" + str(len(listt[parts[4]][first:last+1])).encode() + b"\r\n"
-            for i in range(first, min(len(listt[parts[4]]), last +1)):
-                x += b'$' + str(len(listt[parts[4]][i])).encode() +  b"\r\n" +  listt[parts[4]][i] + b'\r\n'
+            x = b"*" + str(len(element[first:last+1])).encode() + b"\r\n"
+            for i in range(first, min(len(element), last +1)):
+                x += b'$' + str(len(element[i])).encode() +  b"\r\n" +  element[i] + b'\r\n'
             writer.write(x)
 
             
