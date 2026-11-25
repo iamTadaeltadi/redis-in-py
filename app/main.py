@@ -18,6 +18,7 @@ async def handler(reader, writer):
             x = b"*" + str(len(listt)).encode() + b"\r\n"
             for i in range(len(listt)):
                 x += b'$' + str(len(listt[i])).encode() + b'\r\n'
+            writer.write(x)
 
             
 
