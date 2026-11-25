@@ -20,9 +20,10 @@ async def handler(reader, writer):
                 listt[parts[4]].insert(0,parts[i])
             writer.write(b':' + str(len(listt[parts[4]])).encode() + b'\r\n')
         elif  parts[2] == b'LLEN':
-            # for i in range(6,len(parts),2):
-            #     listt[parts[4]].insert(0,parts[i])
             writer.write(b':' + str(len(listt[parts[4]])).encode() + b'\r\n')
+        elif  parts[2] == b'LPOP':
+            listt[parts[4]].pop(0)
+            writer.write(b'$' + str(len(listt[parts[4]])).encode() + b'\r\n')
         elif  parts[2] == b'LRANGE':
             element = listt[parts[4]]
             first = int(parts[6])
