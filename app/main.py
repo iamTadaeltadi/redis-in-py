@@ -1,23 +1,37 @@
 import socket  # noqa: F401
 import asyncio
-
+import time
 
 async def handler(reader, writer):
     ans = {}
+    listt = []
     while True:
         data = await reader.read(1024)
         parts = data.split(b'\r\n')
         if not data:
             break
+        elif  parts[2] == b'list_key':
+            listt.append(parts[4])
+            writer.write(b'(integer)' + str(len(listt)).encode() + b'\r\n')
+
         elif  parts[2] == b'SET':
-            ans[parts[4]] = parts[6]
+            if len(parts)> 9 and parts[8] == b'PX':
+                times = time.time() +int( parts[10])/1000
+                ans[parts[4]] = (parts[6], times)
+            elif  len(parts)> 9  and parts[8] == b'EX':
+                times = time.time() +int( parts[10])
+                ans[parts[4]] = (parts[6], times)
+            else:
+                ans[parts[4]] = (parts[6], float("inf"))
             writer.write(b'+OK' + b'\r\n')
+
         elif parts[2] == b'GET':
             arg = ans.get(parts[4], None)
-            if arg:
-                writer.write(b'$' + str(len(arg)).encode() + b'\r\n' + arg + b'\r\n')
+            if arg and arg[1] > time.time():
+                writer.write(b'$' + str(len(arg[0])).encode() + b'\r\n' + arg[0] + b'\r\n')
             else:
                 writer.write(b'$' + '-1'.encode() + b'\r\n')
+                del ans[arg]
                 
         elif parts[2] == b'ECHO':
             arg = parts[4]
