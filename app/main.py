@@ -25,7 +25,7 @@ async def handler(reader, writer):
             if last < 0:
                 last = -last 
                 last = min(len(element) - last,0)
-            
+            print(first, last)
             x = b"*" + str(len(element[first:last+1])).encode() + b"\r\n"
             for i in range(first, min(len(element), last +1)):
                 x += b'$' + str(len(element[i])).encode() +  b"\r\n" +  element[i] + b'\r\n'
