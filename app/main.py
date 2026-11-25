@@ -1,10 +1,11 @@
 import socket  # noqa: F401
 import asyncio
 import time
-
+from collections import defaultdict
 async def handler(reader, writer):
     ans = {}
-    listt = []
+    listt = defaultdict(list)
+    
     while True:
         data = await reader.read(1024)
         parts = data.split(b'\r\n')
@@ -12,14 +13,14 @@ async def handler(reader, writer):
             break
         elif  parts[2] == b'RPUSH':
             for i in range(6,len(parts),2):
-                listt.append(parts[i])
+                listt[parts[4]].append(parts[i])
             writer.write(b':' + str(len(listt)).encode() + b'\r\n')
         elif  parts[2] == b'LRANGE':
            
             first = int(parts[6])
             last = int(parts[8])
-            x = b"*" + str(len(listt[first:last+1])).encode() + b"\r\n"
-            for i in range(first, min(len(listt), last +1)):
+            x = b"*" + str(len(listt[parts[4]][first:last+1])).encode() + b"\r\n"
+            for i in range(first, min(len(listt[parts[4]]), last +1)):
                 x += b'$' + str(len(listt[i])).encode() +  b"\r\n" +  listt[i] + b'\r\n'
             writer.write(x)
 
