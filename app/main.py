@@ -14,6 +14,12 @@ async def handler(reader, writer):
             for i in range(6,len(parts),2):
                 listt.append(parts[6])
             writer.write(b':' + str(len(listt)).encode() + b'\r\n')
+        elif  parts[2] == b'LRANGE':
+            x = str(len(listt)).encode() + b"\r\n"
+            for i in range(len(listt)):
+                x += b'$' + str(len(listt[i])).encode + b'\r\n'
+
+            
 
         elif  parts[2] == b'SET':
             if len(parts)> 9 and parts[8] == b'PX':
