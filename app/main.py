@@ -23,7 +23,7 @@ async def handler(reader, writer):
             writer.write(b':' + str(len(listt[parts[4]])).encode() + b'\r\n')
         elif  parts[2] == b'LPOP':
             count = parts[6]
-            ans = b'*' + int(count) +  b'\r\n'
+            ans = b'*' + str(int(count)).encode() +  b'\r\n'
             for i in range(count):
                 x = listt[parts[4]].pop(0)
                 ans += b'$' + str(len(x)).encode() +  b'\r\n' + x + b'\r\n' 
