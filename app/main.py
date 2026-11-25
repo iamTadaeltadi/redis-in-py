@@ -21,7 +21,7 @@ async def handler(reader, writer):
             last = int(parts[8])
             if first < 0:
                 first = -first 
-                first = min(len(element) - last, 0)
+                first = min(len(element) - first, 0)
             if last < 0:
                 last = -last 
                 last = min(len(element) - last,0)
