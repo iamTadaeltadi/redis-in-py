@@ -4,11 +4,16 @@ import time
 
 async def handler(reader, writer):
     ans = {}
+    listt = []
     while True:
         data = await reader.read(1024)
         parts = data.split(b'\r\n')
         if not data:
             break
+        elif  parts[2] == b'list_key':
+            listt.append(parts[4])
+            writer.write(b'(integer)' + str(len(listt)).encode() + b'\r\n')
+
         elif  parts[2] == b'SET':
             if len(parts)> 9 and parts[8] == b'PX':
                 times = time.time() +int( parts[10])/1000
