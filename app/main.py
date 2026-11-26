@@ -28,10 +28,11 @@ async def handler(reader, writer):
             )
 
         elif  parts[2] == b'RPUSH':
+            key = parts[4]
             for i in range(6,len(parts),2):
-                listt[parts[4]].append(parts[i])
+                listt[key].append(parts[i])
             
-            writer.write(b':' + str(len(listt[parts[4]])).encode() + b'\r\n')
+            writer.write(b':' + str(len(listt[key])).encode() + b'\r\n')
 
             while shelf[key] and listt[key]:
                 shelf[key].pop(0).set_result(listt[key].pop(0))
