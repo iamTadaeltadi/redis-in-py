@@ -29,6 +29,7 @@ async def handler(reader, writer):
                     print("gay")
                     writer.write(b'*' + b'-1' + b'\r\n') 
                     continue
+            print("asdad")
             writer.write(
                 b'*2\r\n'
                 + b'$' + str(len(key)).encode() + b'\r\n' + key + b'\r\n'
