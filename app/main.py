@@ -24,6 +24,7 @@ async def handler(reader, writer):
                 shelf[key].append((fut,timee))
                 val = await fut
                 if time.time() > timee:
+                    print("gay")
                     writer.write(b'*' + b'-1' + b'\r\n') 
                     continue
             writer.write(
