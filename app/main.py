@@ -18,8 +18,8 @@ async def handler(reader, writer):
             timee = (float(parts[6]) if len(parts)> 6 else None)  
             # if timee is None:
             #     timee = 0
-            # if timee == 0:
-            #     timee = None
+            if timee == 0:
+                timee = None
 
             if listt[key]:
                 val = listt[key].pop(0)
