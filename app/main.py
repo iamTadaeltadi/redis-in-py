@@ -21,6 +21,7 @@ async def handler(reader, writer):
             if listt[key]:
                 val = listt[key].pop(0)
             else:
+                print("sa")
                 fut = asyncio.get_running_loop().create_future()
                 shelf[key].append((fut,timee))
                 val = await fut
