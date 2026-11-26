@@ -34,8 +34,8 @@ async def handler(reader, writer):
             writer.write(b':' + str(len(listt[parts[4]])).encode() + b'\r\n')
 
             while shelf[key] and listt[key]:
-                shelf[key]h.set_result(listt[key].pop(0))
-
+                shelf[key].pop(0).set_result(listt[key].pop(0))
+                
         elif  parts[2] == b'LPUSH':
             for i in range(6,len(parts),2):
                 listt[parts[4]].insert(0,parts[i])
