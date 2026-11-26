@@ -2,19 +2,53 @@ import socket  # noqa: F401
 import asyncio
 import time
 from collections import defaultdict
+ans = {}
+listt = defaultdict(list)
+shelf =  defaultdict(list)
+
 async def handler(reader, writer):
-    ans = {}
-    listt = defaultdict(list)
-    
+  
     while True:
         data = await reader.read(1024)
         parts = data.split(b'\r\n')
         if not data:
             break
+        elif parts[2] == b'BLPOP':
+            key = parts[4]
+            timee = (float(parts[6]) if len(parts)> 6 else None)  
+            # if timee is None:
+            #     timee = 0
+            if timee == 0:
+                timee = None
+
+            if listt[key]:
+                val = listt[key].pop(0)
+            else:
+                try:
+                    fut = asyncio.get_running_loop().create_future()
+                    shelf[key].append(fut)
+                    val = await asyncio.wait_for(fut, timee)
+                except asyncio.TimeoutError:
+                    writer.write(b'*' + b'-1' + b'\r\n') 
+                    continue
+
+             
+            writer.write(
+                b'*2\r\n'
+                + b'$' + str(len(key)).encode() + b'\r\n' + key + b'\r\n'
+                + b'$' + str(len(val)).encode() + b'\r\n' + val + b'\r\n'
+            )
+
         elif  parts[2] == b'RPUSH':
+            key = parts[4]
             for i in range(6,len(parts),2):
-                listt[parts[4]].append(parts[i])
-            writer.write(b':' + str(len(listt[parts[4]])).encode() + b'\r\n')
+                listt[key].append(parts[i])
+            
+            writer.write(b':' + str(len(listt[key])).encode() + b'\r\n')
+
+            while shelf[key] and listt[key]:
+                shelf[key].pop(0).set_result(listt[key].pop(0))
+                
         elif  parts[2] == b'LPUSH':
             for i in range(6,len(parts),2):
                 listt[parts[4]].insert(0,parts[i])
@@ -22,17 +56,20 @@ async def handler(reader, writer):
         elif  parts[2] == b'LLEN':
             writer.write(b':' + str(len(listt[parts[4]])).encode() + b'\r\n')
         elif  parts[2] == b'LPOP':
-            count = int(parts[6]) if len(parts) >6 else 0
+            if len(listt[parts[4]]) ==0:
+                writer.write(b'$-1\r\n')
+                continue
+            count = min(int(parts[6]), len(listt[parts[4]])) if len(parts) >6 else 0
             if count == 0:
                 x = listt[parts[4]].pop(0)
                 writer.write(b'$' + str(len(x)).encode() +  b'\r\n' + x + b'\r\n' )
                 continue
-            ans = b'*' + str((count)).encode() +  b'\r\n'
+            aaa = b'*' + str((count)).encode() +  b'\r\n'
             for i in range(count):
                 x = listt[parts[4]].pop(0)
-                ans += b'$' + str(len(x)).encode() +  b'\r\n' + x + b'\r\n' 
+                aaa += b'$' + str(len(x)).encode() +  b'\r\n' + x + b'\r\n' 
 
-            writer.write(ans)
+            writer.write(aaa)
         elif  parts[2] == b'LRANGE':
             element = listt[parts[4]]
             first = int(parts[6])
@@ -69,7 +106,7 @@ async def handler(reader, writer):
                 writer.write(b'$' + str(len(arg[0])).encode() + b'\r\n' + arg[0] + b'\r\n')
             else:
                 writer.write(b'$' + '-1'.encode() + b'\r\n')
-                del ans[arg]
+                # del ans[arg]
                 
         elif parts[2] == b'ECHO':
             arg = parts[4]
