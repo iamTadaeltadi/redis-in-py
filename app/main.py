@@ -22,8 +22,8 @@ async def handler(reader, writer):
             else:
                 try:
                     fut = asyncio.get_running_loop().create_future()
-                    val = await asyncio.wait_for(fut, timee)
                     shelf[key].append(fut)
+                    val = await asyncio.wait_for(fut, timee)
                 except asyncio.TimeoutError:
                     writer.write(b'*' + b'-1' + b'\r\n') 
                     continue
