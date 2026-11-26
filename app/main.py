@@ -15,7 +15,7 @@ async def handler(reader, writer):
             break
         elif parts[2] == b'BLPOP':
             key = parts[4]
-            timee = (float(parts[6]) if len(parts)> 6 else 0)  
+            timee = (float(parts[6]) if len(parts)> 6 else None)  
 
             if listt[key]:
                 val = listt[key].pop(0)
