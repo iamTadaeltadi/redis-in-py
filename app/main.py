@@ -15,21 +15,20 @@ async def handler(reader, writer):
             break
         elif parts[2] == b'BLPOP':
             key = parts[4]
-            timee = (float(parts[6]) if len(parts)> 6 else float("inf"))  + time.time()
-            print("time", timee)
+            timee = (float(parts[6]) if len(parts)> 6 else 0)  + time.time()
 
             if listt[key]:
                 val = listt[key].pop(0)
             else:
-                print("sa")
-                fut = asyncio.get_running_loop().create_future()
-                shelf[key].append((fut,timee))
-                val = await fut
-                if time.time() > timee:
-                    print("gay")
+                try:
+                    fut = asyncio.get_running_loop().create_future()
+                    val = await asyncio.wait_for(fut, timee)
+                except asyncio.TimeoutError:
                     writer.write(b'*' + b'-1' + b'\r\n') 
                     continue
-            print("asdad")
+
+                shelf[key].append(fut)
+             
             writer.write(
                 b'*2\r\n'
                 + b'$' + str(len(key)).encode() + b'\r\n' + key + b'\r\n'
