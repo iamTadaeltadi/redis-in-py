@@ -206,6 +206,9 @@ async def handler(reader, writer):
         elif parts[0].upper() == b'INCR':
             val = ans.get(parts[1],0)
             count =  val[0]
+            if count is not int:
+                writer.write(b'-ERR value is not an integer or out of range\r\n')
+                continue
             timee = val[1]
             ans[parts[1]] = ((str(int(count)+1).encode()),timee)
             writer.write(build_resp(Type.INT,[], True, int(count)+1))
