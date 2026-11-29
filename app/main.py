@@ -204,7 +204,7 @@ async def handler(reader, writer):
             x = build_resp(Type.BULKSTRING, [arg])
             writer.write(x)
         elif parts[0].upper() == b'INCR':
-            val = ans.get(parts[1],(b'0',0))
+            val = ans.get(parts[1],(b'0',float("inf")))
             count =  val[0]
             if not count.isdigit():
                 writer.write(b'-ERR value is not an integer or out of range\r\n')
