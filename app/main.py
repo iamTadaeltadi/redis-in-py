@@ -203,6 +203,9 @@ async def handler(reader, writer):
             arg = parts[1]
             x = build_resp(Type.BULKSTRING, [arg])
             writer.write(x)
+        if parts[0].upper() == b'MULTI':
+            writer.write(OK)
+                    
         elif parts[0].upper() == b'INCR':
             val = ans.get(parts[1],(b'0',float("inf")))
             count =  val[0]
