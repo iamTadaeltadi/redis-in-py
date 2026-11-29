@@ -5,6 +5,41 @@ from collections import defaultdict
 ans = {}
 listt = defaultdict(list)
 shelf =  defaultdict(list)
+from enum import Enum
+
+class Type(Enum):
+    BULKSTRING = 'bulk_string'
+    STRING = 'string'
+    ARRAY = 'array'
+    INT = 'int'
+    
+
+def build_resp(type:Type, contents) -> bytes:
+    if type == Type.ARRAY:
+        if len(contents) == 0:
+            return b'*' + b'-1' + b'\r\n'
+        else:
+             res =  b'*' + str(len(contents)).encode() + b'\r\n'
+             for i in range(len(contents)):
+                 res +=( b'$' + str(len(contents[i])).encode() + b'\r\n' + contents[i] + b'\r\n' )
+             return res
+    if type == Type.INT:
+       res = b':' + str(len(listt[contents[0]])).encode() + b'\r\n'
+       return res 
+
+    if type == Type.BULKSTRING:
+        if len(contents) == 0:
+            return b'$-1\r\n'
+        else:
+            res = ''
+            for i in range(len(contents)):
+                res += b'$' + str(len(contents[i])).encode() +  b'\r\n' + contents[i] + b'\r\n' 
+            return res
+
+
+        
+
+    
 
 async def handler(reader, writer):
   
@@ -29,47 +64,52 @@ async def handler(reader, writer):
                     shelf[key].append(fut)
                     val = await asyncio.wait_for(fut, timee)
                 except asyncio.TimeoutError:
-                    writer.write(b'*' + b'-1' + b'\r\n') 
+                    res = build_resp(Type.ARRAY, [])
+                    writer.write(res) 
                     continue
 
-             
-            writer.write(
-                b'*2\r\n'
-                + b'$' + str(len(key)).encode() + b'\r\n' + key + b'\r\n'
-                + b'$' + str(len(val)).encode() + b'\r\n' + val + b'\r\n'
-            )
+            res = build_resp(Type.ARRAY, [key,val])
+            writer.write(res)
 
         elif  parts[2] == b'RPUSH':
             key = parts[4]
             for i in range(6,len(parts),2):
                 listt[key].append(parts[i])
+
+            res = build_resp(Type.INT,[key])
             
-            writer.write(b':' + str(len(listt[key])).encode() + b'\r\n')
+            writer.write(res)
 
             while shelf[key] and listt[key]:
                 shelf[key].pop(0).set_result(listt[key].pop(0))
                 
         elif  parts[2] == b'LPUSH':
+            key = parts[4]
             for i in range(6,len(parts),2):
-                listt[parts[4]].insert(0,parts[i])
-            writer.write(b':' + str(len(listt[parts[4]])).encode() + b'\r\n')
+                listt[key].insert(0,parts[i])
+                res = build_resp(Type.INT, key)
+            writer.write(res)
         elif  parts[2] == b'LLEN':
-            writer.write(b':' + str(len(listt[parts[4]])).encode() + b'\r\n')
+            key = parts[4]
+            res = build_resp(Type.INT, key)
+            writer.write(res)
         elif  parts[2] == b'LPOP':
-            if len(listt[parts[4]]) ==0:
-                writer.write(b'$-1\r\n')
+            key = parts[4]
+            if len(listt[key]) ==0:
+                writer.write(build_resp(Type.BULKSTRING, []))
                 continue
-            count = min(int(parts[6]), len(listt[parts[4]])) if len(parts) >6 else 0
+            count = min(int(parts[6]), len(listt[key])) if len(parts) >6 else 0
             if count == 0:
-                x = listt[parts[4]].pop(0)
-                writer.write(b'$' + str(len(x)).encode() +  b'\r\n' + x + b'\r\n' )
+                x = listt[key].pop(0)
+                writer.write(Type.BULKSTRING, [x])
                 continue
-            aaa = b'*' + str((count)).encode() +  b'\r\n'
+            aaa = []
             for i in range(count):
-                x = listt[parts[4]].pop(0)
-                aaa += b'$' + str(len(x)).encode() +  b'\r\n' + x + b'\r\n' 
+                x = listt[key].pop(0)
+                aaa.append(x)
+                # aaa += b'$' + str(len(x)).encode() +  b'\r\n' + x + b'\r\n' 
 
-            writer.write(aaa)
+            writer.write(build_resp(Type.ARRAY,  aaa))
         elif  parts[2] == b'LRANGE':
             element = listt[parts[4]]
             first = int(parts[6])
@@ -80,12 +120,14 @@ async def handler(reader, writer):
             if last < 0:
                 last = -last 
                 last = max(len(element) - last,0)
-            print(first, last)
-            x = b"*" + str(len(element[first:last+1])).encode() + b"\r\n"
+            # x = b"*" + str(len(element[first:last+1])).encode() + b"\r\n"
+            x = []
             for i in range(first, min(len(element), last +1)):
-                x += b'$' + str(len(element[i])).encode() +  b"\r\n" +  element[i] + b'\r\n'
-                # print(x),
-            writer.write(x)
+                # x += b'$' + str(len(element[i])).encode() +  b"\r\n" +  element[i] + b'\r\n'
+                x.append(element[i])
+
+
+            writer.write(build_resp(Type.ARRAY, x))
 
             
 
@@ -110,15 +152,13 @@ async def handler(reader, writer):
                 
         elif parts[2] == b'ECHO':
             arg = parts[4]
-            writer.write(b'$' + str(len(arg)).encode() + b'\r\n' + arg + b'\r\n')
+            
+            writer.write(build_resp(Type.BULKSTRING, arg))
         else:
             writer.write(b'+PONG\r\n')  
         await writer.drain()     
     writer.close()
     
-
-
-
 
 async def main():
 
@@ -127,9 +167,6 @@ async def main():
     async with server:
         await server.serve_forever()
 
-
-   
- 
 
 
 if __name__ == "__main__":
