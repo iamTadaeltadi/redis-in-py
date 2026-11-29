@@ -102,122 +102,123 @@ async def handler(reader, writer):
         if not data:
             break
         parts = parser(data)[0]
+        for i in range(len(parts)):
+            cmd = parts[0]
+            if cmd.upper() == b'BLPOP':
+                key = parts[1]
+                timee = (float(parts[2]) if len(parts)> 2 else None)  
+                if timee == 0:
+                    timee = None
 
-        if parts[0].upper() == b'BLPOP':
-            key = parts[1]
-            timee = (float(parts[2]) if len(parts)> 2 else None)  
-            if timee == 0:
-                timee = None
+                if listt[key]:
+                    val = listt[key].pop(0)
+                else:
+                    try:
+                        fut = asyncio.get_running_loop().create_future()
+                        shelf[key].append(fut)
+                        val = await asyncio.wait_for(fut, timee)
+                    except asyncio.TimeoutError:
+                        res = build_resp(Type.ARRAY, [])
+                        writer.write(res) 
+                        continue
 
-            if listt[key]:
-                val = listt[key].pop(0)
-            else:
-                try:
-                    fut = asyncio.get_running_loop().create_future()
-                    shelf[key].append(fut)
-                    val = await asyncio.wait_for(fut, timee)
-                except asyncio.TimeoutError:
-                    res = build_resp(Type.ARRAY, [])
-                    writer.write(res) 
-                    continue
+                res = build_resp(Type.ARRAY, [key,val])
+                writer.write(res)
 
-            res = build_resp(Type.ARRAY, [key,val])
-            writer.write(res)
+            elif  cmd.upper() == b'RPUSH':
+                key = parts[1]
+                for i in range(2,len(parts)):
+                    listt[key].append(parts[i])
 
-        elif  parts[0].upper() == b'RPUSH':
-            key = parts[1]
-            for i in range(2,len(parts)):
-                listt[key].append(parts[i])
-
-            res = build_resp(Type.INT,[],True, len(listt[key]))
-            
-            writer.write(res)
-
-            while shelf[key] and listt[key]:
-                shelf[key].pop(0).set_result(listt[key].pop(0))
+                res = build_resp(Type.INT,[],True, len(listt[key]))
                 
-        elif  parts[0].upper() == b'LPUSH':
-            key = parts[1]
-            for i in range(2,len(parts)):
-                listt[key].insert(0,parts[i])
-                
-            writer.write(build_resp(Type.INT,[], True, len(listt[key])))
-        elif  parts[0].upper() == b'LLEN':
-            key = parts[1]
-            res = build_resp(Type.INT, [], True, len(listt[key]))
-            writer.write(res)
-        elif  parts[0].upper() == b'LPOP':
-            key = parts[1]
-            if len(listt[key]) ==0:
-                writer.write(build_resp(Type.BULKSTRING, []))
-                continue
-            count = min(int(parts[2]), len(listt[key])) if len(parts) >2 else 0
-            if count == 0:
-                x = listt[key].pop(0)
-                writer.write(build_resp(Type.BULKSTRING, [x]))
-                continue
-            aaa = []
-            for i in range(count):
-                x = listt[key].pop(0)
-                aaa.append(x)
+                writer.write(res)
 
-            writer.write(build_resp(Type.ARRAY,  aaa))
-        elif  parts[0].upper() == b'LRANGE':
-            element = listt[parts[1]]
-            first = int(parts[2])
-            last = int(parts[3])
-            if first < 0:
-                first = -first 
-                first = max(len(element) - first, 0)
-            if last < 0:
-                last = -last 
-                last = max(len(element) - last,0)
-            x = []
-            for i in range(first, min(len(element), last +1)):
-                x.append(element[i])
-
-
-            writer.write(build_resp(Type.ARRAY, x, emptycaseNull=False))
-
-            
-
-        elif  parts[0].upper() == b'SET':
-            if len(parts)> 4 and parts[3] == b'PX':
-                times = time.time() +int( parts[4])/1000
-                ans[parts[1]] = (parts[2], times)
-            elif  len(parts)> 4  and parts[3] == b'EX':
-                times = time.time() +int( parts[4])
-                ans[parts[1]] = (parts[2], times)
-            else:
-                ans[parts[1]] = (parts[2], float("inf"))
-            writer.write(OK)
-
-        elif parts[0].upper() == b'GET':
-            arg = ans.get(parts[1], None)
-            if arg and arg[1] > time.time():
-                writer.write(b'$' + str(len(arg[0])).encode() + b'\r\n' + arg[0] + b'\r\n')
-            else:
-                writer.write(b'$' + '-1'.encode() + b'\r\n')
-                
-        elif parts[0].upper() == b'ECHO':
-            arg = parts[1]
-            x = build_resp(Type.BULKSTRING, [arg])
-            writer.write(x)
-        elif parts[0].upper() == b'MULTI':
-            writer.write(OK)
+                while shelf[key] and listt[key]:
+                    shelf[key].pop(0).set_result(listt[key].pop(0))
                     
-        elif parts[0].upper() == b'INCR':
-            val = ans.get(parts[1],(b'0',float("inf")))
-            count =  val[0]
-            if not count.isdigit():
-                writer.write(b'-ERR value is not an integer or out of range\r\n')
-                continue
-            timee = val[1]
-            ans[parts[1]] = ((str(int(count)+1).encode()),timee)
-            writer.write(build_resp(Type.INT,[], True, int(count)+1))
-        else:
-            writer.write(PONG)  
-        await writer.drain()     
+            elif  cmd.upper() == b'LPUSH':
+                key = parts[1]
+                for i in range(2,len(parts)):
+                    listt[key].insert(0,parts[i])
+                    
+                writer.write(build_resp(Type.INT,[], True, len(listt[key])))
+            elif  cmd.upper() == b'LLEN':
+                key = parts[1]
+                res = build_resp(Type.INT, [], True, len(listt[key]))
+                writer.write(res)
+            elif  cmd.upper() == b'LPOP':
+                key = parts[1]
+                if len(listt[key]) ==0:
+                    writer.write(build_resp(Type.BULKSTRING, []))
+                    continue
+                count = min(int(parts[2]), len(listt[key])) if len(parts) >2 else 0
+                if count == 0:
+                    x = listt[key].pop(0)
+                    writer.write(build_resp(Type.BULKSTRING, [x]))
+                    continue
+                aaa = []
+                for i in range(count):
+                    x = listt[key].pop(0)
+                    aaa.append(x)
+
+                writer.write(build_resp(Type.ARRAY,  aaa))
+            elif  cmd.upper() == b'LRANGE':
+                element = listt[parts[1]]
+                first = int(parts[2])
+                last = int(parts[3])
+                if first < 0:
+                    first = -first 
+                    first = max(len(element) - first, 0)
+                if last < 0:
+                    last = -last 
+                    last = max(len(element) - last,0)
+                x = []
+                for i in range(first, min(len(element), last +1)):
+                    x.append(element[i])
+
+
+                writer.write(build_resp(Type.ARRAY, x, emptycaseNull=False))
+
+                
+
+            elif  cmd.upper() == b'SET':
+                if len(parts)> 4 and parts[3] == b'PX':
+                    times = time.time() +int( parts[4])/1000
+                    ans[parts[1]] = (parts[2], times)
+                elif  len(parts)> 4  and parts[3] == b'EX':
+                    times = time.time() +int( parts[4])
+                    ans[parts[1]] = (parts[2], times)
+                else:
+                    ans[parts[1]] = (parts[2], float("inf"))
+                writer.write(OK)
+
+            elif cmd.upper() == b'GET':
+                arg = ans.get(parts[1], None)
+                if arg and arg[1] > time.time():
+                    writer.write(b'$' + str(len(arg[0])).encode() + b'\r\n' + arg[0] + b'\r\n')
+                else:
+                    writer.write(b'$' + '-1'.encode() + b'\r\n')
+                    
+            elif cmd.upper() == b'ECHO':
+                arg = parts[1]
+                x = build_resp(Type.BULKSTRING, [arg])
+                writer.write(x)
+            elif cmd.upper() == b'MULTI':
+                writer.write(OK)
+                        
+            elif cmd.upper() == b'INCR':
+                val = ans.get(parts[1],(b'0',float("inf")))
+                count =  val[0]
+                if not count.isdigit():
+                    writer.write(b'-ERR value is not an integer or out of range\r\n')
+                    continue
+                timee = val[1]
+                ans[parts[1]] = ((str(int(count)+1).encode()),timee)
+                writer.write(build_resp(Type.INT,[], True, int(count)+1))
+            else:
+                writer.write(PONG)  
+            await writer.drain()     
     writer.close()
     
  
