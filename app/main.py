@@ -101,9 +101,10 @@ async def handler(reader, writer):
         data = await reader.read(1024)
         if not data:
             break
-        parts = parser(data)[0]
-        for i in range(len(parts)):
-            cmd = parts[0]
+        ss = parser(data)
+        for i in range(len(ss)):
+            cmd = ss[i][0]
+            parts = ss[i]
             if cmd.upper() == b'BLPOP':
                 key = parts[1]
                 timee = (float(parts[2]) if len(parts)> 2 else None)  
