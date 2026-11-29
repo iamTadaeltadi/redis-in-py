@@ -203,7 +203,7 @@ async def handler(reader, writer):
             arg = parts[1]
             x = build_resp(Type.BULKSTRING, [arg])
             writer.write(x)
-        if parts[0].upper() == b'MULTI':
+        elif parts[0].upper() == b'MULTI':
             writer.write(OK)
                     
         elif parts[0].upper() == b'INCR':
