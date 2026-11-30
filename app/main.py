@@ -107,6 +107,7 @@ async def handler(reader, writer):
                 writer.write(b'-ERR EXEC without MULTI\r\n')
                 continue
             ss = queued[1:][:]
+            print("adad",ss)
             queued = []
         for i in range(len(ss)):
             cmd = ss[i][0]
