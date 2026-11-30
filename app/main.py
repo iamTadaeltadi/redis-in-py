@@ -104,7 +104,7 @@ async def handler(reader, writer):
                 continue
             ss = queued[1:][:]
             queued = []
-            if len(queued) ==0:
+            if len(ss) ==0:
                 writer.write(build_resp(Type.ARRAY,[],emptycaseNull=False))
                 continue
 
