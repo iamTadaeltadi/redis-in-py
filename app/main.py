@@ -5,10 +5,12 @@ from collections import defaultdict
 ans = {}
 listt = defaultdict(list)
 shelf =  defaultdict(list)
+queued = []
 from enum import Enum
 
 OK = b'+OK\r\n'
 PONG = b'+PONG\r\n'
+queue = b'+QUEUED\r\n'
 class Type(Enum):
     BULKSTRING = 'bulk_string'
     STRING = 'string'
@@ -64,11 +66,6 @@ def parser(bytes:bytes):
 
 
 
-
-
-
-
-
 def build_resp(type:Type, contents, emptycaseNull = True, length = 0) -> bytes:
         
     if type == Type.ARRAY:
@@ -96,16 +93,23 @@ def build_resp(type:Type, contents, emptycaseNull = True, length = 0) -> bytes:
             return res
 
 async def handler(reader, writer):
-  
+
     while True:
         data = await reader.read(1024)
         if not data:
             break
         ss = parser(data)
+        if len(ss) ==1 and ss[0] ==  b'EXEC':
+            ss = queued[1:]
         for i in range(len(ss)):
             cmd = ss[i][0]
             parts = ss[i]
-            if cmd.upper() == b'BLPOP':
+
+            if len(queued) >= 0:
+                queued.append(parts)
+                writer.write(queue)
+
+            elif cmd.upper() == b'BLPOP':
                 key = parts[1]
                 timee = (float(parts[2]) if len(parts)> 2 else None)  
                 if timee == 0:
@@ -206,6 +210,7 @@ async def handler(reader, writer):
                 x = build_resp(Type.BULKSTRING, [arg])
                 writer.write(x)
             elif cmd.upper() == b'MULTI':
+                queued.append('')
                 writer.write(OK)
                         
             elif cmd.upper() == b'INCR':
