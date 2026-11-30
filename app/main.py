@@ -292,6 +292,7 @@ async def handler(reader, writer):
             if len(queueList) > 0 and execed and i == len(ss)-1:
                 print(queueList, 'a')
                 res = build_resp(Type.ARRAY,queueList)
+                print(res)
                 writer.write(res)
 
 
