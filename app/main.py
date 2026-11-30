@@ -5,7 +5,6 @@ from collections import defaultdict
 ans = {}
 listt = defaultdict(list)
 shelf =  defaultdict(list)
-queued = []
 from enum import Enum
 
 OK = b'+OK\r\n'
@@ -93,7 +92,7 @@ def build_resp(type:Type, contents, emptycaseNull = True, length = 0) -> bytes:
             return res
 
 async def handler(reader, writer):
-    global queued 
+    queued = []
     while True:
         data = await reader.read(1024)
         if not data:
