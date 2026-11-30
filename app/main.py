@@ -93,7 +93,7 @@ def build_resp(type:Type, contents, emptycaseNull = True, length = 0) -> bytes:
             return res
 
 async def handler(reader, writer):
-
+    global queued 
     while True:
         data = await reader.read(1024)
         if not data:
