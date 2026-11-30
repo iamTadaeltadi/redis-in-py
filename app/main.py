@@ -293,7 +293,7 @@ async def handler(reader, writer):
                 print(queueList, 'a')
                 res = b'*' + str(len(queueList)).encode() + b'\r\n'
                 for i in range(len(queueList)):
-                    res += queueList[i] +  b'\r\n'
+                    res += queueList[i] 
 
 
 
