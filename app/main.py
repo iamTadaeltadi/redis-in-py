@@ -101,7 +101,7 @@ async def handler(reader, writer):
         ss = parser(data)
         if len(ss) ==1 and ss[0] ==  b'EXEC':
             ss = queued[1:][:]
-            print('ss')
+            print('ssjj')
             queued = []
         for i in range(len(ss)):
             cmd = ss[i][0]
