@@ -138,17 +138,9 @@ async def handler(reader, writer):
                         val = await asyncio.wait_for(fut, timee)
                     except asyncio.TimeoutError:
                         res = build_resp(Type.ARRAY, [])
-                        if not execed:
-                            writer.write(res) 
-                        else:
-                            queueList.append(res)
                         continue
 
                 res = build_resp(Type.ARRAY, [key,val])
-                if not execed:
-                    writer.write(res)
-                else:
-                    queueList.append(res)
 
             elif  cmd.upper() == b'RPUSH':
                 key = parts[1]
@@ -157,10 +149,6 @@ async def handler(reader, writer):
 
                 res = build_resp(Type.INT,[],True, len(listt[key]))
                 
-                if not execed:
-                    writer.write(res)
-                else:
-                    queueList.append(res)
 
                 while shelf[key] and listt[key]:
                     shelf[key].pop(0).set_result(listt[key].pop(0))
@@ -170,35 +158,19 @@ async def handler(reader, writer):
                 for i in range(2,len(parts)):
                     listt[key].insert(0,parts[i])
                 res = build_resp(Type.INT,[], True, len(listt[key]))
-                if not execed:
-                    writer.write(res)
-                else:
-                    queueList.append(res)
 
             elif  cmd.upper() == b'LLEN':
                 key = parts[1]
                 res = build_resp(Type.INT, [], True, len(listt[key]))
-                if not execed:
-                    writer.write(res)
-                else:
-                    queueList.append(res)
             elif  cmd.upper() == b'LPOP':
                 key = parts[1]
                 if len(listt[key]) ==0:
                     res = build_resp(Type.BULKSTRING, [])
-                    if not execed:
-                        writer.write(res)
-                    else:
-                        queueList.append(res)
                     continue
                 count = min(int(parts[2]), len(listt[key])) if len(parts) >2 else 0
                 if count == 0:
                     x = listt[key].pop(0)
                     res = build_resp(Type.BULKSTRING, [x])
-                    if not execed:
-                        writer.write(res)
-                    else:
-                        queueList.append(res)
                     continue
                 aaa = []
                 for i in range(count):
@@ -224,10 +196,6 @@ async def handler(reader, writer):
                     x.append(element[i])
 
                 res = build_resp(Type.ARRAY, x, emptycaseNull=False)
-                if not execed:  
-                    writer.write(res)
-                else:
-                    queueList.append(res)
 
             elif  cmd.upper() == b'SET':
                 if len(parts)> 4 and parts[3] == b'PX':
@@ -238,10 +206,7 @@ async def handler(reader, writer):
                     ans[parts[1]] = (parts[2], times)
                 else:
                     ans[parts[1]] = (parts[2], float("inf"))
-                if not execed:  
-                    writer.write(OK)
-                else:
-                    queueList.append(OK)
+                res = OK
 
             elif cmd.upper() == b'GET':
                 arg = ans.get(parts[1], None)
@@ -250,24 +215,15 @@ async def handler(reader, writer):
                     res = b'$' + str(len(arg[0])).encode() + b'\r\n' + arg[0] + b'\r\n'
                 else:
                     res = b'$' + '-1'.encode() + b'\r\n'
-                if not execed:
-                    writer.write(res)
-                else:
-                    queueList.append(res)
                     
             elif cmd.upper() == b'ECHO':
                 arg = parts[1]
-                x = build_resp(Type.BULKSTRING, [arg])
-                if not execed:
-                    writer.write(x)
-                else:
-                    queueList.append(x)
+                res = build_resp(Type.BULKSTRING, [arg])
+               
             elif cmd.upper() == b'MULTI':
                 queued.append('')
-                if not execed:
-                    writer.write(OK)
-                else:
-                    queueList.append(OK)
+                res = OK
+              
                         
             elif cmd.upper() == b'INCR':
                 val = ans.get(parts[1],(b'0',float("inf")))
@@ -278,16 +234,15 @@ async def handler(reader, writer):
                 timee = val[1]
                 ans[parts[1]] = ((str(int(count)+1).encode()),timee)
                 res = build_resp(Type.INT,[], True, int(count)+1)
-                if not execed:
-                    writer.write(res)
-                else:
-                    queueList.append(res)
 
             else:
-                if not execed:
-                    writer.write(PONG)
-                else:
-                    queueList.append(PONG)
+              
+                res = PONG
+
+            if not execed:  
+                writer.write(res)
+            else:
+                queueList.append(res)
             
             if len(queueList) > 0 and execed and i == len(ss)-1:
                 print(queueList, 'a')
@@ -295,10 +250,7 @@ async def handler(reader, writer):
                 for i in range(len(queueList)):
                     res += queueList[i] 
 
-
-
                 writer.write(res)
-
 
             await writer.drain()   
 
