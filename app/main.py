@@ -107,8 +107,11 @@ async def handler(reader, writer):
                 writer.write(b'-ERR EXEC without MULTI\r\n')
                 continue
             ss = queued[1:][:]
-            print("adad",ss)
             queued = []
+            if len(queued) ==0:
+                writer.write(build_resp(Type.ARRAY,[]))
+                continue
+
         for i in range(len(ss)):
             cmd = ss[i][0]
             parts = ss[i]
