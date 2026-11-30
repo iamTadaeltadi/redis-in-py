@@ -112,6 +112,7 @@ async def handler(reader, writer):
         for i in range(len(ss)):
             cmd = ss[i][0]
             parts = ss[i]
+            print("asdad",queued)
 
             if len(queued) > 0:
                 queued.extend(parts)
