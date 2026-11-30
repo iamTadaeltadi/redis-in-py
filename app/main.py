@@ -100,6 +100,8 @@ async def handler(reader, writer):
             break
         ss = parser(data)
         if len(ss) ==1 and ss[0] ==  b'EXEC':
+            if len(queued) ==0:
+                writer.write('-ERR EXEC without MULTI\r\n')
             ss = queued[1:][:]
             queued = []
         for i in range(len(ss)):
