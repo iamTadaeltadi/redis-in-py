@@ -100,7 +100,8 @@ async def handler(reader, writer):
             break
         ss = parser(data)
         if len(ss) ==1 and ss[0] ==  b'EXEC':
-            ss = queued[1:]
+            ss = queued[1:][:]
+            queued = []
         for i in range(len(ss)):
             cmd = ss[i][0]
             parts = ss[i]
