@@ -98,11 +98,8 @@ async def handler(reader, writer):
         data = await reader.read(1024)
         if not data:
             break
-        print("as")
         ss = parser(data)
-        print(ss)
         if len(ss) ==1 and ss[0][0] ==  b'EXEC':
-            print("asadsd")
             if len(queued) ==0:
                 writer.write(b'-ERR EXEC without MULTI\r\n')
                 continue
@@ -118,7 +115,6 @@ async def handler(reader, writer):
 
             if len(queued) > 0:
                 queued.extend(parts)
-                print(queued)
                 writer.write(queue)
 
             elif cmd.upper() == b'BLPOP':
