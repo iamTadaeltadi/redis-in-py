@@ -100,6 +100,7 @@ async def handler(reader, writer):
             break
         print("as")
         ss = parser(data)
+        print(ss)
         if len(ss) ==1 and ss[0] ==  b'EXEC':
             print("asadsd")
             if len(queued) ==0:
