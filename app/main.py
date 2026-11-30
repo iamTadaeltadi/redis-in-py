@@ -106,8 +106,8 @@ async def handler(reader, writer):
             if len(queued) ==0:
                 writer.write(b'-ERR EXEC without MULTI\r\n')
                 continue
-            # ss = queued[1:][:]
-            # queued = []
+            ss = queued[1:][:]
+            queued = []
         for i in range(len(ss)):
             cmd = ss[i][0]
             parts = ss[i]
