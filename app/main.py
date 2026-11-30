@@ -289,7 +289,7 @@ async def handler(reader, writer):
                 else:
                     queueList.append(PONG)
             
-            if len(queueList) > 0 and execed:
+            if len(queueList) > 0 and execed and i == len(ss)-1:
                 print(queueList, 'a')
                 res = build_resp(Type.ARRAY,queueList)
                 writer.write(res)
