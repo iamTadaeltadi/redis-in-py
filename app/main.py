@@ -291,8 +291,12 @@ async def handler(reader, writer):
             
             if len(queueList) > 0 and execed and i == len(ss)-1:
                 print(queueList, 'a')
-                res = build_resp(Type.ARRAY,queueList)
-                print(res)
+                res = b'*' + str(len(queueList)).encode() + b'\r\n'
+                for i in range(len(queueList)):
+                    res += queueList[i] +  b'\r\n'
+
+
+
                 writer.write(res)
 
 
