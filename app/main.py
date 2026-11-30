@@ -109,7 +109,7 @@ async def handler(reader, writer):
             ss = queued[1:][:]
             queued = []
             if len(queued) ==0:
-                writer.write(build_resp(Type.ARRAY,[]))
+                writer.write(build_resp(Type.ARRAY,[],emptycaseNull=False))
                 continue
 
         for i in range(len(ss)):
