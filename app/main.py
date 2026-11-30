@@ -117,7 +117,7 @@ async def handler(reader, writer):
             parts = ss[i]
 
             if len(queued) > 0:
-                queued.append(*parts)
+                queued.extend(*parts)
                 print(queued)
                 writer.write(queue)
 
