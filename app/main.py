@@ -108,6 +108,7 @@ async def handler(reader, writer):
 
             if len(queued) > 0:
                 queued.append(*parts)
+                print(queued)
                 writer.write(queue)
 
             elif cmd.upper() == b'BLPOP':
