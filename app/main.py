@@ -104,7 +104,7 @@ async def handler(reader, writer):
         if len(ss) ==1 and ss[0][0] ==  b'EXEC':
             print("asadsd")
             if len(queued) ==0:
-                writer.write('-ERR EXEC without MULTI\r\n')
+                writer.write(b'-ERR EXEC without MULTI\r\n')
                 continue
             # ss = queued[1:][:]
             # queued = []
