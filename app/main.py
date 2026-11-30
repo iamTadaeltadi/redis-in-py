@@ -101,13 +101,12 @@ async def handler(reader, writer):
         ss = parser(data)
         if len(ss) ==1 and ss[0] ==  b'EXEC':
             ss = queued[1:][:]
-            print('ssjj')
             queued = []
         for i in range(len(ss)):
             cmd = ss[i][0]
             parts = ss[i]
 
-            if len(queued) >= 0:
+            if len(queued) > 0:
                 queued.append(parts)
                 writer.write(queue)
 
