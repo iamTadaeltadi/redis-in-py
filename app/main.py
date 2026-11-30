@@ -111,7 +111,7 @@ async def handler(reader, writer):
         for i in range(len(ss)):
             cmd = ss[i][0]
             parts = ss[i]
-            print("asdad",ss)
+            print("asdad",parts)
 
             if len(queued) > 0:
                 queued.append(parts)
