@@ -71,7 +71,13 @@ async def respone(parts, queued, watched_keys):
     cmd = parts[0]
     q= False
 
-    if cmd.upper() == b'DISCARD':
+    if len(queued) > 0:
+        queued.append(parts)
+        if  cmd.upper() == b'SET':
+            xxxx[parts[1]] = time.time()
+      
+        res = queue
+    elif cmd.upper() == b'DISCARD':
         if len(queued) > 0:
             res = b'+OK\r\n'
             queued.clear()
@@ -199,9 +205,7 @@ async def respone(parts, queued, watched_keys):
     else:
         res = PONG
 
-    if len(queued) > 0 and not q:
-        queued.append(parts)
-        res = queue
+
     return res
 
 
