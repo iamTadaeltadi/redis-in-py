@@ -77,7 +77,7 @@ async def respone(parts, queued):
             res = b'-ERR DISCARD without MULTI\r\n'
     elif cmd.upper() == b'WATCH':
         if len(queued) >0:
-            res ='-ERR WATCH inside MULTI is not allowed\r\n'
+            res =b'-ERR WATCH inside MULTI is not allowed\r\n'
         else:
             res = OK
     elif len(queued) > 0:
