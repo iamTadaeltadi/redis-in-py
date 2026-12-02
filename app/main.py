@@ -219,7 +219,7 @@ async def handler(reader, writer):
             
                 for wached_key, timee in watched_keys.items():
                     if wached_key in xxxx:
-                        res = build_resp(Type.ARRAY,[], emptycaseNull=False)
+                        res = build_resp(Type.ARRAY,[], emptycaseNull=True)
               
                 if len(queued) == 0:
                     res = b'-ERR EXEC without MULTI\r\n'
