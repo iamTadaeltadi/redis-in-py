@@ -225,12 +225,18 @@ async def handler(reader, writer):
                     res = b'-ERR EXEC without MULTI\r\n'
                     writer.write(res)
                     await writer.drain()   
+                    queued = []
                     continue
+
+
                 elif len(queued) == 1:
                     res = build_resp(Type.ARRAY,[],emptycaseNull=False)
                     writer.write(res)
                     await writer.drain()   
+                    queued = []
                     continue
+
+
 
                 for wached_key, timee in watched_keys.items():
                     if wached_key in xxxx and timee  < xxxx[wached_key]:
