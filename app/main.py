@@ -82,7 +82,7 @@ async def respone(parts, queued, watched_keys):
         else:
             res = OK
             timee = time.time()
-            watched_keys[parts[1]] = (True, timee)
+            watched_keys[parts[1]] = timee
             
     elif len(queued) > 0:
         queued.append(parts)
@@ -223,7 +223,6 @@ async def handler(reader, writer):
                         x = True
                 if x: 
                     break
-
                 if len(queued) == 0:
                     res = b'-ERR EXEC without MULTI\r\n'
                 elif len(queued) == 1:
