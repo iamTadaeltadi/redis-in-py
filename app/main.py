@@ -2,11 +2,12 @@ import socket  # noqa: F401
 import asyncio
 import time
 from collections import defaultdict
+from enum import Enum
+
 ans = {}
 listt = defaultdict(list)
 shelf =  defaultdict(list)
-from enum import Enum
-
+xxxx = {}
 OK = b'+OK\r\n'
 PONG = b'+PONG\r\n'
 queue = b'+QUEUED\r\n'
@@ -66,7 +67,7 @@ def build_resp(type:Type, contents, emptycaseNull = True, length = 0) -> bytes:
             return res
 
 
-async def respone(parts, queued):
+async def respone(parts, queued, watched_keys):
     cmd = parts[0]
 
     if cmd.upper() == b'DISCARD':
@@ -80,6 +81,9 @@ async def respone(parts, queued):
             res =b'-ERR WATCH inside MULTI is not allowed\r\n'
         else:
             res = OK
+            timee = time.time()
+            watched_keys[parts[1]] = (True, timee)
+            
     elif len(queued) > 0:
         queued.append(parts)
         res = queue
@@ -154,15 +158,17 @@ async def respone(parts, queued):
         res = build_resp(Type.ARRAY, x, emptycaseNull=False)
 
     elif  cmd.upper() == b'SET':
+        timee = time.time()
         if len(parts)> 4 and parts[3] == b'PX':
-            times = time.time() +int( parts[4])/1000
+            times = timee +int( parts[4])/1000
             ans[parts[1]] = (parts[2], times)
         elif  len(parts)> 4  and parts[3] == b'EX':
-            times = time.time() +int( parts[4])
+            times = timee+int( parts[4])
             ans[parts[1]] = (parts[2], times)
         else:
             ans[parts[1]] = (parts[2], float("inf"))
         res = OK
+        xxxx[parts[1]] = timee
 
     elif cmd.upper() == b'GET':
         arg = ans.get(parts[1], None)
@@ -198,6 +204,7 @@ async def respone(parts, queued):
 
 async def handler(reader, writer):
     queued = []
+    watched_keys = {}
 
     while True:
         data = await reader.read(1024)
@@ -209,18 +216,26 @@ async def handler(reader, writer):
         for index in range(len(commands)):
             if  commands[index][0].upper() == b'EXEC':
 
-                if len(queued) == 0:
+            
+                for wached_key, timee in watched_keys:
+                    if wached_key in xxxx:
+                        res = build_resp(Type.ARRAY,[], emptycaseNull=False)
+                        continue
+                if len(watched_keys) > 0:
+                    res = b'-ERR EXEC without MULTI\r\n'
+                elif len(queued) == 0:
                     res = b'-ERR EXEC without MULTI\r\n'
                 elif len(queued) == 1:
                     res = build_resp(Type.ARRAY,[],emptycaseNull=False)
                 else:
                     res = b'*' + str(len(queued)-1).encode() + b'\r\n'
                     for i in range(1, len(queued)):
-                        res += await respone(queued[i], [])
+                        res += await respone(queued[i], [], watched_keys)
                     
                 queued = []
+                
             else:
-                res = await respone(commands[index], queued)
+                res = await respone(commands[index], queued, watched_keys)
 
 
 
