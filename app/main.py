@@ -219,6 +219,7 @@ async def handler(reader, writer):
 
         for index in range(len(commands)):
             if  commands[index][0].upper() == b'EXEC':
+                print(queued)
 
                 if len(queued) == 0:
                     res = b'-ERR EXEC without MULTI\r\n'
