@@ -199,7 +199,6 @@ async def respone(parts, queued, watched_keys):
     if len(queued) > 0:
         queued.append(parts)
         res = queue
-    print("adad", res,parts)
     return res
 
 
