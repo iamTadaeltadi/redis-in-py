@@ -74,7 +74,6 @@ async def respone(parts, queued):
             res = b'+OK\r\n'
         else:
             res = b'-ERR DISCARD without MULTI\r\n'
-
     elif len(queued) > 0:
         queued.append(parts)
         res = queue
@@ -187,6 +186,7 @@ async def respone(parts, queued):
 
     else:
         res = PONG
+    print("adad", res)
     return res
 
 
