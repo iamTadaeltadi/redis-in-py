@@ -222,11 +222,12 @@ async def handler(reader, writer):
 
                 if len(queued) == 0:
                     res = b'-ERR EXEC without MULTI\r\n'
+                    continue
                 elif len(queued) == 1:
                     res = build_resp(Type.ARRAY,[],emptycaseNull=False)
+                    continue
 
                 for wached_key, timee in watched_keys.items():
-                    print(wached_key , xxxx[wached_key], timee, wached_key in xxxx )
                     if wached_key in xxxx and timee  < xxxx[wached_key]:
                         res = build_resp(Type.ARRAY,[], emptycaseNull=True)
                         break 
