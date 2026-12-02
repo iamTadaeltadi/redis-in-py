@@ -220,6 +220,7 @@ async def handler(reader, writer):
                 for wached_key, timee in watched_keys.items():
                     print(wached_key ,wached_key in xxxx)
                     if wached_key in xxxx and timee  > xxxx[wached_key]:
+                        print('add')
                         res = build_resp(Type.ARRAY,[], emptycaseNull=True)
                         x = True
                 if x: 
