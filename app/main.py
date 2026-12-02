@@ -220,10 +220,8 @@ async def handler(reader, writer):
                 for wached_key, timee in watched_keys.items():
                     if wached_key in xxxx:
                         res = build_resp(Type.ARRAY,[], emptycaseNull=False)
-                        continue
-                if len(watched_keys) > 0:
-                    res = b'-ERR EXEC without MULTI\r\n'
-                elif len(queued) == 0:
+              
+                if len(queued) == 0:
                     res = b'-ERR EXEC without MULTI\r\n'
                 elif len(queued) == 1:
                     res = build_resp(Type.ARRAY,[],emptycaseNull=False)
