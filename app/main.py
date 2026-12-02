@@ -198,7 +198,7 @@ async def respone(parts, queued, watched_keys):
 
     else:
         res = PONG
-    print("adad", res)
+    print("adad", res,parts)
     return res
 
 
