@@ -225,6 +225,7 @@ async def handler(reader, writer):
                     if wached_key in xxxx and timee  < xxxx[wached_key]:
                         print('addadad')
                         res = build_resp(Type.ARRAY,[], emptycaseNull=True)
+                        print(res)
                         x = True
                 if x: 
                     break
