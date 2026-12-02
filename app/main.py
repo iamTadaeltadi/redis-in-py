@@ -222,9 +222,13 @@ async def handler(reader, writer):
 
                 if len(queued) == 0:
                     res = b'-ERR EXEC without MULTI\r\n'
+                    writer.write(res)
+                    await writer.drain()   
                     continue
                 elif len(queued) == 1:
                     res = build_resp(Type.ARRAY,[],emptycaseNull=False)
+                    writer.write(res)
+                    await writer.drain()   
                     continue
 
                 for wached_key, timee in watched_keys.items():
