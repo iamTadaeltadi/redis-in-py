@@ -71,7 +71,16 @@ async def respone(parts, queued, watched_keys):
     cmd = parts[0]
     q= False
 
-    if len(queued) > 0:
+    if cmd.upper() == b'WATCH':
+        if len(queued) >0:
+            res =b'-ERR WATCH inside MULTI is not allowed\r\n'
+        else:
+            res = OK
+            timee = time.time()
+            watched_keys[parts[1]] = timee
+        q = True
+
+    elif len(queued) > 0  :
         queued.append(parts)
         if  cmd.upper() == b'SET':
             xxxx[parts[1]] = time.time()
@@ -83,14 +92,6 @@ async def respone(parts, queued, watched_keys):
             queued.clear()
         else:
             res = b'-ERR DISCARD without MULTI\r\n'
-        q = True
-    elif cmd.upper() == b'WATCH':
-        if len(queued) >0:
-            res =b'-ERR WATCH inside MULTI is not allowed\r\n'
-        else:
-            res = OK
-            timee = time.time()
-            watched_keys[parts[1]] = timee
         q = True
     elif cmd.upper() == b'BLPOP':
             key = parts[1]
