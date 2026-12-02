@@ -75,6 +75,8 @@ async def respone(parts, queued):
             queued.clear()
         else:
             res = b'-ERR DISCARD without MULTI\r\n'
+    if cmd.upper() == b'WATCH':
+        res = OK
     elif len(queued) > 0:
         queued.append(parts)
         res = queue
