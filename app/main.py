@@ -246,10 +246,7 @@ async def handler(reader, writer):
                 res = await respone(commands[index], queued, watched_keys)
 
 
-
             writer.write(res)
-
-
             await writer.drain()   
 
     writer.close()
