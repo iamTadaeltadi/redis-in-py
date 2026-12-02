@@ -84,9 +84,6 @@ async def respone(parts, queued, watched_keys):
             timee = time.time()
             watched_keys[parts[1]] = timee
             
-    elif len(queued) > 0:
-        queued.append(parts)
-        res = queue
     elif cmd.upper() == b'BLPOP':
             key = parts[1]
             timee = (float(parts[2]) if len(parts)> 2 else None)  
@@ -198,6 +195,10 @@ async def respone(parts, queued, watched_keys):
 
     else:
         res = PONG
+
+    if len(queued) > 0:
+        queued.append(parts)
+        res = queue
     print("adad", res,parts)
     return res
 
