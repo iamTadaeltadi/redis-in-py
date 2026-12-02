@@ -217,7 +217,7 @@ async def handler(reader, writer):
             if  commands[index][0].upper() == b'EXEC':
 
             
-                for wached_key, timee in watched_keys:
+                for wached_key, timee in watched_keys.items():
                     if wached_key in xxxx:
                         res = build_resp(Type.ARRAY,[], emptycaseNull=False)
                         continue
