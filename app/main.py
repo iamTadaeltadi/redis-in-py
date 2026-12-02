@@ -75,7 +75,7 @@ async def respone(parts, queued):
         else:
             res = b'-ERR DISCARD without MULTI\r\n'
 
-    if len(queued) > 0:
+    elif len(queued) > 0:
         queued.append(parts)
         res = queue
     elif cmd.upper() == b'BLPOP':
