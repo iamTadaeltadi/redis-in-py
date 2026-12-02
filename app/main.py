@@ -70,10 +70,9 @@ async def respone(parts, queued):
     cmd = parts[0]
 
     if cmd.upper() == b'DISCARD':
-        print("asdads")
         if len(queued) > 0:
             res = b'+OK\r\n'
-            queued = []
+            queued.clear()
         else:
             res = b'-ERR DISCARD without MULTI\r\n'
     elif len(queued) > 0:
