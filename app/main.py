@@ -215,12 +215,15 @@ async def handler(reader, writer):
 
         for index in range(len(commands)):
             if  commands[index][0].upper() == b'EXEC':
+                x = False
 
-            
                 for wached_key, timee in watched_keys.items():
-                    if wached_key in xxxx:
+                    if wached_key in xxxx and timee  >xxxx[wached_key]:
                         res = build_resp(Type.ARRAY,[], emptycaseNull=True)
-              
+                        x = True
+                if x: 
+                    break
+
                 if len(queued) == 0:
                     res = b'-ERR EXEC without MULTI\r\n'
                 elif len(queued) == 1:
