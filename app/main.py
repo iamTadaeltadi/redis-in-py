@@ -218,7 +218,7 @@ async def handler(reader, writer):
                 x = False
 
                 for wached_key, timee in watched_keys.items():
-                    print(wached_key , xxxx[wached_key], timee)
+                    print(wached_key , xxxx[wached_key], timee, wached_key in xxxx )
                     if wached_key in xxxx and timee  > xxxx[wached_key]:
                         print('addadad')
                         res = build_resp(Type.ARRAY,[], emptycaseNull=True)
