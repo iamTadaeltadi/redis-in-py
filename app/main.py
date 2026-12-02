@@ -69,7 +69,6 @@ def build_resp(type:Type, contents, emptycaseNull = True, length = 0) -> bytes:
 
 async def respone(parts, queued, watched_keys):
     cmd = parts[0]
-    q= False
 
     if cmd.upper() == b'WATCH':
         if len(queued) >0:
@@ -78,7 +77,12 @@ async def respone(parts, queued, watched_keys):
             res = OK
             timee = time.time()
             watched_keys[parts[1]] = timee
-        q = True
+    elif cmd.upper() == b'DISCARD':
+        if len(queued) > 0:
+            res = b'+OK\r\n'
+            queued.clear()
+        else:
+            res = b'-ERR DISCARD without MULTI\r\n'
 
     elif len(queued) > 0  :
         queued.append(parts)
@@ -86,13 +90,6 @@ async def respone(parts, queued, watched_keys):
             xxxx[parts[1]] = time.time()
       
         res = queue
-    elif cmd.upper() == b'DISCARD':
-        if len(queued) > 0:
-            res = b'+OK\r\n'
-            queued.clear()
-        else:
-            res = b'-ERR DISCARD without MULTI\r\n'
-        q = True
     elif cmd.upper() == b'BLPOP':
             key = parts[1]
             timee = (float(parts[2]) if len(parts)> 2 else None)  
@@ -191,7 +188,6 @@ async def respone(parts, queued, watched_keys):
     elif cmd.upper() == b'MULTI':
         queued.append('')
         res = OK
-        q = True
         
     elif cmd.upper() == b'INCR':
         val = ans.get(parts[1],(b'0',float("inf")))
