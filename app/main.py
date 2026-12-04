@@ -90,6 +90,10 @@ async def respone(parts, queued, watched_keys):
             xxxx[parts[1]] = time.time()
       
         res = queue
+
+    elif cmd.upper() == b'UNWATCH':
+        watched_keys.clear()
+
     elif cmd.upper() == b'BLPOP':
             key = parts[1]
             timee = (float(parts[2]) if len(parts)> 2 else None)  
