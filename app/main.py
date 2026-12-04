@@ -93,6 +93,7 @@ async def respone(parts, queued, watched_keys):
 
     elif cmd.upper() == b'UNWATCH':
         watched_keys.clear()
+        res = OK
 
     elif cmd.upper() == b'BLPOP':
             key = parts[1]
