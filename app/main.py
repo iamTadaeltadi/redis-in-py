@@ -76,18 +76,20 @@ async def respone(parts, queued, watched_keys):
         else:
             res = OK
             timee = time.time()
-            watched_keys[parts[1]] = timee
+            for i in range(1,len(parts)):
+                watched_keys[parts[i]] = timee
     elif cmd.upper() == b'DISCARD':
         if len(queued) > 0:
             res = b'+OK\r\n'
             queued.clear()
+            watched_keys.clear()
         else:
             res = b'-ERR DISCARD without MULTI\r\n'
 
     elif len(queued) > 0  :
         queued.append(parts)
-        if  cmd.upper() == b'SET':
-            xxxx[parts[1]] = time.time()
+        # if  cmd.upper() == b'SET':
+        #     xxxx[parts[1]] = time.time()
       
         res = queue
 
@@ -112,6 +114,7 @@ async def respone(parts, queued, watched_keys):
                     res = build_resp(Type.ARRAY, [key,val])
                 except asyncio.TimeoutError:
                     res = build_resp(Type.ARRAY, [])
+            xxxx[parts[1]] = time.time()
 
     elif  cmd.upper() == b'RPUSH':
         key = parts[1]
@@ -122,12 +125,15 @@ async def respone(parts, queued, watched_keys):
         
         while shelf[key] and listt[key]:
             shelf[key].pop(0).set_result(listt[key].pop(0))
+
+        xxxx[parts[1]] = time.time()
             
     elif  cmd.upper() == b'LPUSH':
         key = parts[1]
         for i in range(2,len(parts)):
             listt[key].insert(0,parts[i])
         res = build_resp(Type.INT,[], True, len(listt[key]))
+        xxxx[key] = time.time()
 
     elif  cmd.upper() == b'LLEN':
         key = parts[1]
@@ -148,6 +154,7 @@ async def respone(parts, queued, watched_keys):
                 x = listt[key].pop(0)
                 aaa.append(x)
             res = build_resp(Type.ARRAY,  aaa)
+        xxxx[key] = time.time()
         
     elif  cmd.upper() == b'LRANGE':
         element = listt[parts[1]]
@@ -203,6 +210,8 @@ async def respone(parts, queued, watched_keys):
             timee = val[1]
             ans[parts[1]] = ((str(int(count)+1).encode()),timee)
             res = build_resp(Type.INT,[], True, int(count)+1)
+            xxxx[parts[1]] = time.time()
+
 
     else:
         res = PONG
@@ -227,19 +236,14 @@ async def handler(reader, writer):
 
                 if len(queued) == 0:
                     res = b'-ERR EXEC without MULTI\r\n'
-                    writer.write(res)
-                    await writer.drain()   
                     queued = []
-                    continue
+                    watched_keys.clear()
 
 
                 elif len(queued) == 1:
                     res = build_resp(Type.ARRAY,[],emptycaseNull=False)
-                    writer.write(res)
-                    await writer.drain()   
                     queued = []
-                    continue
-
+                    watched_keys.clear()
 
 
                 for wached_key, timee in watched_keys.items():
@@ -250,8 +254,8 @@ async def handler(reader, writer):
                     res = b'*' + str(len(queued)-1).encode() + b'\r\n'
                     for i in range(1, len(queued)):
                         res += await respone(queued[i], [], watched_keys)
-                print(res,'res')
                 queued = []
+                watched_keys.clear()
                 
             else:
                 res = await respone(commands[index], queued, watched_keys)
