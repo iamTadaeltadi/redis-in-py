@@ -224,7 +224,6 @@ async def handler(reader, writer):
 
         for index in range(len(commands)):
             if  commands[index][0].upper() == b'EXEC':
-                print(queued)
 
                 if len(queued) == 0:
                     res = b'-ERR EXEC without MULTI\r\n'
@@ -251,7 +250,7 @@ async def handler(reader, writer):
                     res = b'*' + str(len(queued)-1).encode() + b'\r\n'
                     for i in range(1, len(queued)):
                         res += await respone(queued[i], [], watched_keys)
-                    
+                print(res,'res')
                 queued = []
                 
             else:
