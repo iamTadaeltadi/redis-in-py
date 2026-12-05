@@ -31,6 +31,10 @@ def parser(bytes:bytes):
                 start = c
                 result.append([])
                 x = c +1 
+                if x >= n :
+                    if result:
+                        result.pop()
+                    return (result, bytes[start:])
                 while bytes[x :x +1].isdigit():
                     x +=1
                 num = int(bytes[c+1:x])
