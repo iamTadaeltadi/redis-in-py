@@ -18,51 +18,46 @@ class Type(Enum):
     INT = 'int'
 
 
-def parser(bytes:bytes):
+def parser(data:bytes):
 
-    n = len(bytes)
+    n = len(data)
     result = []
-    left = []
-
     c = 0
     try:
         while c < n:
-            if bytes[c:c+1] == b'*':
+            if data[c:c+1] == b'*':
                 start = c
                 result.append([])
                 x = c +1 
                 if x >= n :
                     if result:
                         result.pop()
-                    return (result, bytes[start:])
-                while bytes[x :x +1].isdigit():
+                    return (result, data[start:])
+                while data[x :x +1].isdigit():
                     x +=1
-                num = int(bytes[c+1:x])
+                num = int(data[c+1:x])
                 c = x + 2
                 for i in range(num):
                     if c+1 >=n:
                         if result:
                             result.pop()
-                        return (result, bytes[start:])
+                        return (result, data[start:])
                     xx = c +1
-                    while bytes[c+1: xx +1].isdigit():
+                    while data[xx: xx +1].isdigit():
                         xx +=1
-                    count = int(bytes[c+1:xx])
+                    count = int(data[c+1:xx])
                     c =xx + 2
                     if c + count + 2 > n :
                         if result:
                             result.pop()
-                        return (result, bytes[start:])
-                    result[-1].append(bytes[c:c + count])
+                        return (result, data[start:])
+                    result[-1].append(data[c:c + count])
                     c = c + count
                     
                     c += 2 
-        if len(bytes[c:])>0:
-            return (result,bytes)
-        else:
-            return (result, b'')
+        return (result, b'')
     except:
-        return ([],bytes)
+        return ([],data)
 
 
 
