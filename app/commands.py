@@ -147,11 +147,10 @@ async def cmd_blpop(parts, queued, watched_keys):
 async def cmd_info(parts, respone, watched_keys):
    
     res = build_resp(Type.ARRAY, [b'role:' + settings['role'].encode(), b'master_replid:' + settings['replid'] ,  b'nmaster_repl_offset:'  + str(settings['offset']).encode()])
-    print(res)
+    print("adadad",res)
     return res
 
 async def response(parts, respone, watched_keys):
-    print(parts,'adsd')
     try:
         if len(respone) > 0 and parts[0].upper() not in  NOT_QUEUED:
             respone.append(parts)
