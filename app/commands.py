@@ -5,7 +5,7 @@ import time
 from app.resp import Type, build_resp, queue, OK,PONG
 from app.store import lists,last_modified,strings, blpop_waiters
 
-
+from app.config import settings
 NOT_QUEUED = {b'WATCH', b'DISCARD', b'EXEC'}
 
 async def cmd_watch(parts, queued, watched_keys):
@@ -145,9 +145,10 @@ async def cmd_blpop(parts, queued, watched_keys):
 
 
 async def cmd_info(parts, respone, watched_keys):
-    print("sad")
     res = build_resp(Type.BULKSTRING,[b'role:master'])
-    print(res)
+
+    if settings['role'] == 'slave':
+            res = build_resp(Type.BULKSTRING,[b'role:slave'])
     return res
 
 async def response(parts, respone, watched_keys):

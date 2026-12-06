@@ -1,6 +1,7 @@
 import asyncio
 from collections import defaultdict
 import argparse
+from app.config import settings
 
 from app.resp import build_resp, Type
 from app.store import blpop_waiters
@@ -33,7 +34,10 @@ async def handler(reader, writer):
 async def main():
     parser_args = argparse.ArgumentParser()
     parser_args.add_argument('--port', type=int, default=6379)
+    parser_args.add_argument('--replicaof', type=str, default=None)
     args = parser_args.parse_args()
+    if args.replicaof is not None:
+        settings["role"] = "slave"
 
     server = await asyncio.start_server(handler,'localhost', args.port)
 
