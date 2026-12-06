@@ -45,7 +45,7 @@ async def main():
         await writer.drain()
         data = await reader.read(1024)
         if data == PONG:
-            writer.write(b'+REPLCONF listening-port' + str(int(args.port)).encode())
+            build_resp(Type.ARRAY, [b'REPLCONF', b'listening-port', str(args.port).encode()])
             await writer.drain()
 
 
