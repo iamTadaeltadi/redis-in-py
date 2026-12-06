@@ -51,6 +51,9 @@ async def main():
             print("sadasd")
             writer.write(res)
             await writer.drain()
+            res = build_resp(Type.ARRAY, [b'nREPLCONF', b'ncapa', b'npsync2'])
+            writer.write(res)
+            await writer.drain()
 
 
     server = await asyncio.start_server(handler,'localhost', args.port)
