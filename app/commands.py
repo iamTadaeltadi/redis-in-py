@@ -156,7 +156,7 @@ async def cmd_replicate(parts, respone, watched_keys):
 
 async def cmd_sync(parts, respone, watched_keys):
     res = '+FULLRESYNC'+  settings.replid.encode()+ b'0'
-    print(res)
+    print(,res)
     return res
 async def response(parts, respone, watched_keys):
     try:
