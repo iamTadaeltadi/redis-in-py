@@ -38,7 +38,9 @@ async def main():
     args = parser_args.parse_args()
     if args.replicaof is not None:
         settings["role"] = "slave"
-        reader, writer = await asyncio.open_connection(args.replicaof, args.port)
+        host, port = args.replicaof.split()
+
+        reader, writer = await asyncio.open_connection(host, int(port))
         writer.write(b'*1\r\n$4\r\nPING\r\n')
         await writer.drain()
 
