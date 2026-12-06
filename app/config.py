@@ -1,0 +1,3 @@
+settings = {
+    "role": "master",
+}
