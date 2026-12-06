@@ -143,12 +143,20 @@ async def cmd_blpop(parts, queued, watched_keys):
     return build_resp(Type.ARRAY, [key, val])
 
 
+
+async def cmd_info(parts, respone, watched_keys):
+    print("sad")
+    res = build_resp(Type.BULKSTRING,[b'role:master'])
+    print(res)
+    return res
+
 async def response(parts, respone, watched_keys):
+    print(parts,'adsd')
     try:
         if len(respone) > 0 and parts[0].upper() not in  NOT_QUEUED:
             respone.append(parts)
             return queue
-
+        print(parts)
         res = await COMMANDS[parts[0].upper()](parts, respone, watched_keys)
         return res  
     except:
@@ -175,6 +183,7 @@ async def cmd_exec(parts, queued, watched_keys):
     
 
 COMMANDS = {
+     b'INFO': cmd_info,
     b'PING': cmd_ping,
     b'ECHO': cmd_echo,
     b'SET': cmd_set,
