@@ -33,6 +33,7 @@ async def handler(reader, writer):
 async def main():
     parser_args = argparse.ArgumentParser()
     parser_args.add_argument('--port', type=int, default=6379)
+    parser_args.add_argument('--replicaof', type=str, default=None)
     args = parser_args.parse_args()
 
     server = await asyncio.start_server(handler,'localhost', args.port)
