@@ -145,7 +145,9 @@ async def cmd_blpop(parts, queued, watched_keys):
 
 
 async def cmd_info(parts, respone, watched_keys):
+    print("sad")
     res = build_resp(Type.BULKSTRING,[b'master'])
+    print(res)
     return 
 
 async def response(parts, respone, watched_keys):
