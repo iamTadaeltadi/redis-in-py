@@ -54,6 +54,7 @@ async def main():
             res = build_resp(Type.ARRAY, [b'REPLCONF', b'capa', b'psync2'])
             writer.write(res)
             await writer.drain()
+            res = build_resp(Type.ARRAY, [b'PSYNC', b'?', b'-1'])
 
 
     server = await asyncio.start_server(handler,'localhost', args.port)
