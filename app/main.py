@@ -51,7 +51,7 @@ async def main():
             print("sadasd")
             writer.write(res)
             await writer.drain()
-            res = build_resp(Type.ARRAY, [b'nREPLCONF', b'capa', b'npsync2'])
+            res = build_resp(Type.ARRAY, [b'nREPLCONF', b'capa', b'psync2'])
             writer.write(res)
             await writer.drain()
 
