@@ -46,6 +46,7 @@ async def main():
         data = await reader.read(1024)
         print(data)
         if data == PONG:
+            print("sd")
             build_resp(Type.ARRAY, [b'REPLCONF', b'listening-port', str(args.port).encode()])
             await writer.drain()
 
