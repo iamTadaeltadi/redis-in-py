@@ -1,0 +1,196 @@
+import asyncio
+from collections import defaultdict
+from enum import Enum
+import time
+from app.resp import Type, build_resp, queue, OK,PONG
+from app.store import lists,last_modified,strings, blpop_waiters
+
+
+NOT_QUEUED = {b'WATCH', b'DISCARD', b'EXEC'}
+
+async def cmd_watch(parts, queued, watched_keys):
+    if len(queued) > 0:
+        return b'-ERR WATCH inside MULTI is not allowed\r\n'
+    timee = time.time()
+    for key in parts[1:]:
+        watched_keys[key] = timee
+    return OK
+
+
+async def cmd_discard(parts, queued, watched_keys):
+    if len(queued) > 0:
+        queued.clear()
+        watched_keys.clear()
+        return OK
+    return b'-ERR DISCARD without MULTI\r\n'
+
+
+async def cmd_unwatch(parts, queued, watched_keys):
+    watched_keys.clear()
+    return OK
+
+
+async def cmd_ping(parts, queued, watched_keys):
+    return PONG
+
+
+async def cmd_echo(parts, queued, watched_keys):
+    return build_resp(Type.BULKSTRING, [parts[1]])
+
+
+async def cmd_multi(parts, queued, watched_keys):
+    queued.append('')
+    return OK
+
+
+async def cmd_set(parts, queued, watched_keys):
+    timee = time.time()
+    if len(parts) > 4 and parts[3].upper() == b'PX':
+        strings[parts[1]] = (parts[2], timee + int(parts[4]) / 1000)
+    elif len(parts) > 4 and parts[3].upper() == b'EX':
+        strings[parts[1]] = (parts[2], timee + int(parts[4]))
+    else:
+        strings[parts[1]] = (parts[2], float("inf"))
+    last_modified[parts[1]] = timee
+    return OK
+
+
+async def cmd_get(parts, queued, watched_keys):
+    arg = strings.get(parts[1])
+    if arg and arg[1] > time.time():
+        return b'$' + str(len(arg[0])).encode() + b'\r\n' + arg[0] + b'\r\n'
+    strings.pop(parts[1], None)
+    return b'$-1\r\n'
+
+
+async def cmd_incr(parts, queued, watched_keys):
+    val = strings.get(parts[1], (b'0', float("inf")))
+    count = val[0]
+    if not count.isdigit():
+        return b'-ERR value is not an integer or out of range\r\n'
+    strings[parts[1]] = (str(int(count) + 1).encode(), val[1])
+    last_modified[parts[1]] = time.time()
+    return build_resp(Type.INT, [], True, int(count) + 1)
+
+
+async def cmd_rpush(parts, queued, watched_keys):
+    key = parts[1]
+    for item in parts[2:]:
+        lists[key].append(item)
+    res = build_resp(Type.INT, [], True, len(lists[key]))
+    while blpop_waiters[key] and lists[key]:
+        blpop_waiters[key].pop(0).set_result(lists[key].pop(0))
+    last_modified[key] = time.time()
+    return res
+
+async def cmd_lpush(parts, queued, watched_keys):
+    key = parts[1]
+    for item in parts[2:]:
+        lists[key].insert(0, item)
+    last_modified[key] = time.time()
+    res = build_resp(Type.INT, [], True, len(lists[key]))
+    while blpop_waiters[key] and lists[key]:
+            blpop_waiters[key].pop(0).set_result(lists[key].pop(0))
+    return res
+
+
+async def cmd_llen(parts, queued, watched_keys):
+    return build_resp(Type.INT, [], True, len(lists[parts[1]]))
+
+
+async def cmd_lpop(parts, queued, watched_keys):
+    key = parts[1]
+    if len(lists[key]) == 0:
+        return build_resp(Type.BULKSTRING, [])
+    count = min(int(parts[2]), len(lists[key])) if len(parts) > 2 else 0
+    last_modified[key] = time.time()
+    if count == 0:
+        return build_resp(Type.BULKSTRING, [lists[key].pop(0)])
+    popped = [lists[key].pop(0) for _ in range(count)]
+    return build_resp(Type.ARRAY, popped)
+
+
+async def cmd_lrange(parts, queued, watched_keys):
+    element = lists[parts[1]]
+    first = int(parts[2])
+    last = int(parts[3])
+    if first < 0:
+        first = max(len(element) + first, 0)
+    if last < 0:
+        last = max(len(element) + last, 0)
+    items = [element[i] for i in range(first, min(len(element), last + 1))]
+    return build_resp(Type.ARRAY, items, emptycaseNull=False)
+
+
+async def cmd_blpop(parts, queued, watched_keys):
+    key = parts[1]
+    timee = float(parts[2]) if len(parts) > 2 else None
+    if timee == 0:
+        timee = None
+    if lists[key]:
+        val = lists[key].pop(0)
+        last_modified[key] = time.time()
+        return build_resp(Type.ARRAY, [key, val])
+    fut = asyncio.get_running_loop().create_future()
+    blpop_waiters[key].append(fut)
+    try:
+        val = await asyncio.wait_for(fut, timee)
+    except asyncio.TimeoutError:
+        if fut in blpop_waiters[key]:
+            blpop_waiters[key].remove(fut)
+        return build_resp(Type.ARRAY, [])
+    last_modified[key] = time.time()
+    return build_resp(Type.ARRAY, [key, val])
+
+
+async def response(parts, respone, watched_keys):
+    try:
+        if len(respone) > 0 and parts[0].upper() not in  NOT_QUEUED:
+            respone.append(parts)
+            return queue
+
+        res = await COMMANDS[parts[0].upper()](parts, respone, watched_keys)
+        return res  
+    except:
+        return b'-ERR unknown command\r\n'
+
+async def cmd_exec(parts, queued, watched_keys):
+    if len(queued) == 0:
+        res = b'-ERR EXEC without MULTI\r\n'
+
+    elif len(queued) == 1:
+        res = build_resp(Type.ARRAY,[],emptycaseNull=False)
+    else:
+        for wached_key, timee in watched_keys.items():
+            if wached_key in last_modified and timee  < last_modified[wached_key]:
+                res = build_resp(Type.ARRAY,[], emptycaseNull=True)
+                break 
+        else:
+            res = b'*' + str(len(queued)-1).encode() + b'\r\n'
+            for i in range(1, len(queued)):
+                res += await response(queued[i], [], watched_keys)
+    queued.clear()
+    watched_keys.clear()
+    return res 
+    
+
+COMMANDS = {
+    b'PING': cmd_ping,
+    b'ECHO': cmd_echo,
+    b'SET': cmd_set,
+    b'GET': cmd_get,
+    b'INCR': cmd_incr,
+    b'RPUSH': cmd_rpush,
+    b'LPUSH': cmd_lpush,
+    b'LLEN': cmd_llen,
+    b'LPOP': cmd_lpop,
+    b'LRANGE': cmd_lrange,
+    b'BLPOP': cmd_blpop,
+    b'MULTI': cmd_multi,
+    b'WATCH': cmd_watch,
+    b'DISCARD': cmd_discard,
+    b'UNWATCH': cmd_unwatch,
+     b'EXEC': cmd_exec,
+}
+
+
