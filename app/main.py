@@ -52,8 +52,9 @@ async def main():
             res = build_resp(Type.ARRAY, [b'REPLCONF', b'capa', b'psync2'])
             writer.write(res)
             await writer.drain()
-            await reader.read(1024)
             res = build_resp(Type.ARRAY, [b'PSYNC', b'?', b'-1'])
+            await reader.read(1024)
+
             writer.write(res)
             await writer.drain()
 
