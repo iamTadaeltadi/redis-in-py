@@ -155,7 +155,9 @@ async def cmd_replicate(parts, respone, watched_keys):
     return OK
 
 async def cmd_sync(parts, respone, watched_keys):
-    return '+FULLRESYNC'+  settings.replid.encode()+ b'0'
+    res = '+FULLRESYNC'+  settings.replid.encode()+ b'0'
+    print(res)
+    return res
 async def response(parts, respone, watched_keys):
     try:
         if len(respone) > 0 and parts[0].upper() not in  NOT_QUEUED:
