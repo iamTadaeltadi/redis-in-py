@@ -148,7 +148,7 @@ async def cmd_info(parts, respone, watched_keys):
     print("sad")
     res = build_resp(Type.BULKSTRING,[b'master'])
     print(res)
-    return 
+    return res
 
 async def response(parts, respone, watched_keys):
     try:
