@@ -44,6 +44,7 @@ async def main():
         writer.write(b'*1\r\n$4\r\nPING\r\n')
         await writer.drain()
         data = await reader.read(1024)
+        print(data)
         if data == PONG:
             build_resp(Type.ARRAY, [b'REPLCONF', b'listening-port', str(args.port).encode()])
             await writer.drain()
