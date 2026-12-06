@@ -146,7 +146,7 @@ async def cmd_blpop(parts, queued, watched_keys):
 
 async def cmd_info(parts, respone, watched_keys):
     # print("ssss")
-    res = build_resp(Type.ARRAY, [b'role:' + settings['role'].encode(), b'master_replid:' + settings['replid'].encode() ,  b'nmaster_repl_offset:'  + str(settings['offset']).encode()])
+    res = build_resp(Type.BULKSTRING, [b'role:' + settings['role'].encode(), b'master_replid:' + settings['replid'].encode() ,  b'nmaster_repl_offset:'  + str(settings['offset']).encode()])
     # print("adadad",res)
     return res
 
