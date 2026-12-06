@@ -150,6 +150,10 @@ async def cmd_info(parts, respone, watched_keys):
     print("adadad",res)
     return res
 
+
+async def cmd_replicate(parts, respone, watched_keys):
+    return OK
+
 async def response(parts, respone, watched_keys):
     try:
         if len(respone) > 0 and parts[0].upper() not in  NOT_QUEUED:
@@ -182,6 +186,7 @@ async def cmd_exec(parts, queued, watched_keys):
     
 
 COMMANDS = {
+    b'REPLCONF':cmd_replicate,
      b'INFO': cmd_info,
     b'PING': cmd_ping,
     b'ECHO': cmd_echo,
