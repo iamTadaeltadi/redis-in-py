@@ -40,7 +40,7 @@ async def main():
         settings["role"] = "slave"
         reader, writer = await asyncio.open_connection(args.replicaof, args.port)
         writer.write(b'*1\r\n$4\r\nPING\r\n')
-        writer.drain()
+        await writer.drain()
 
     server = await asyncio.start_server(handler,'localhost', args.port)
 
