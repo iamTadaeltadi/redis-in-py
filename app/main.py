@@ -8,7 +8,7 @@ from app.store import blpop_waiters
 from app.parser import parser
 from app.commands import response
 
-
+from app.resp import PONG
 async def handler(reader, writer):
     queued = []
     watched_keys = {}
@@ -43,6 +43,18 @@ async def main():
         reader, writer = await asyncio.open_connection(host, int(port))
         writer.write(b'*1\r\n$4\r\nPING\r\n')
         await writer.drain()
+        data = await reader.read(1024)
+        print(data)
+        if data == PONG:
+            print("sd")
+            res = build_resp(Type.ARRAY, [b'REPLCONF', b'listening-port', str(args.port).encode()])
+            print("sadasd")
+            writer.write(res)
+            await writer.drain()
+            res = build_resp(Type.ARRAY, [b'REPLCONF', b'capa', b'psync2'])
+            writer.write(res)
+            await writer.drain()
+
 
     server = await asyncio.start_server(handler,'localhost', args.port)
 
