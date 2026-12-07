@@ -68,8 +68,8 @@ async def main():
             print("adadadad", read)
 
             parts, left = parser(read)
-            print(parts,'adadadad224')
-            await response(parts, [],{},writer)
+            for i in parts:
+                await response(parts, [],{},writer)
 
     async with server:
         await server.serve_forever()
