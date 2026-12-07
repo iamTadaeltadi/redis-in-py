@@ -162,8 +162,15 @@ async def cmd_sync(parts, respone, watched_keys, writer):
     res = b'+FULLRESYNC ' +  settings['replid'].encode() + b' 0' + b'\r\n'
     res += b'$' + str(len(EMPTY_RDB)).encode() + b'\r\n' + EMPTY_RDB
     settings['replicas'].append(writer)
-    print(settings,'adadadad')
     return res
+
+
+async def send_to_replicas(parts, respone, watched_keys, writer):
+    for i in settings['replicas']:
+        i.write(i)
+        await i.drain()
+
+
 async def response(parts, respone, watched_keys, writer):
     try:
         if len(respone) > 0 and parts[0].upper() not in  NOT_QUEUED:
