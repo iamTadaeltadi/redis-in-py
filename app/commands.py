@@ -177,6 +177,8 @@ async def response(parts, respone, watched_keys, writer):
             respone.append(parts)
             return queue
         res = await COMMANDS[parts[0].upper()](parts, respone, watched_keys, writer)
+
+        if COMMANDS[parts[0].upper() in WRITECOMMANDS
         return res  
     except:
         return b'-ERR unknown command\r\n'
