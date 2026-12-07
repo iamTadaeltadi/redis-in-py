@@ -160,7 +160,7 @@ async def cmd_sync(parts, respone, watched_keys):
     "UkVESVMwMDEx+glyZWRpcy12ZXIFNy4yLjD6CnJlZGlzLWJpdHPAQPoFY3RpbWXCbQi8ZfoIdXNlZC1tZW3CsMQQAPoIYW9mLWJhc2XAAP/wbjv+wP9aog=="
 )
     res = b'+FULLRESYNC ' +  settings['replid'].encode() + b' 0' + b'\r\n'
-    res += b'$' + str(len(EMPTY_RDB)).encode() + '\r\n' + EMPTY_RDB
+    res += b'$' + str(len(EMPTY_RDB)).encode() + b'\r\n' + EMPTY_RDB
     return res
 async def response(parts, respone, watched_keys):
     try:
