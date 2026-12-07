@@ -67,7 +67,7 @@ async def main():
             read =  await reader.read(1024)
             print("adadadad", read)
 
-            parts = parser(read)
+            parts, left = parser(read)
             print(parts,'adadadad224')
             response(parts, [],{},writer)
 
