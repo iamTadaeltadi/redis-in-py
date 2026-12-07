@@ -166,11 +166,11 @@ async def cmd_sync(parts, respone, watched_keys, writer):
     return res
 
 
-async def send_to_replicas(parts):
+async def send_to_replicas(res):
     print("1313123")
-    print(parts)
+    print(res)
     for i in settings['replicas']:
-        i.write(parts)
+        i.write(res)
         await i.drain()
 
 
@@ -182,7 +182,7 @@ async def response(parts, respone, watched_keys, writer):
         res = await COMMANDS[parts[0].upper()](parts, respone, watched_keys, writer)
 
         if parts[0].upper() in WRITE_COMMANDS:
-            await send_to_replicas(parts)
+            await send_to_replicas(res)
         return res  
     except:
         return b'-ERR unknown command\r\n'
