@@ -14,10 +14,13 @@ async def handler(reader, writer):
     watched_keys = {}
     buffer = b''
     while True:
-        data = buffer +  await reader.read(1024) 
+        data =  await reader.read(1024) 
+        print("aasdada", data)
+
         res = b''
         if not data:
             break
+        data = buffer + data
         commands, buffer = parser(data)
 
         for index in range(len(commands)):
@@ -36,15 +39,17 @@ async def main():
     parser_args.add_argument('--port', type=int, default=6379)
     parser_args.add_argument('--replicaof', type=str, default=None)
     args = parser_args.parse_args()
+
+
+    server = await asyncio.start_server(handler,'localhost', args.port)
+
     if args.replicaof is not None:
         settings["role"] = "slave"
         host, port = args.replicaof.split()
-
         reader, writer = await asyncio.open_connection(host, int(port))
         writer.write(b'*1\r\n$4\r\nPING\r\n')
         await writer.drain()
         data = await reader.read(1024)
-        print(data)
         if data == PONG:
             res = build_resp(Type.ARRAY, [b'REPLCONF', b'listening-port', str(args.port).encode()])
             writer.write(res)
@@ -56,16 +61,19 @@ async def main():
             await writer.drain()
             res = build_resp(Type.ARRAY, [b'PSYNC', b'?', b'-1'])
             await reader.read(1024)
-
             writer.write(res)
             await writer.drain()
+            read = await reader.read(1024)
+            read =  await reader.read(1024)
+            print("adadadad", read)
 
-
-    server = await asyncio.start_server(handler,'localhost', args.port)
+            parts, left = parser(read)
+            for i in parts:
+                await response(i, [],{},writer)
 
     async with server:
         await server.serve_forever()
-
+        
 
 
 if __name__ == "__main__":
