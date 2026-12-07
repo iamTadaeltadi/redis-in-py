@@ -169,7 +169,7 @@ async def response(parts, respone, watched_keys, writer):
         if len(respone) > 0 and parts[0].upper() not in  NOT_QUEUED:
             respone.append(parts)
             return queue
-        res = await COMMANDS[parts[0].upper()](parts, respone, watched_keys)
+        res = await COMMANDS[parts[0].upper()](parts, respone, watched_keys, writer)
         return res  
     except:
         return b'-ERR unknown command\r\n'
