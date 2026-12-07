@@ -152,7 +152,7 @@ async def cmd_info(parts, respone, watched_keys, writer):
     return res
 
 
-async def cmd_replicate(parts, respone, watched_keys):
+async def cmd_replicate(parts, respone, watched_keys, writer):
     return OK
 
 async def cmd_sync(parts, respone, watched_keys, writer):
