@@ -168,6 +168,7 @@ async def cmd_sync(parts, respone, watched_keys, writer):
 
 async def send_to_replicas(parts):
     print("1313123")
+    print(parts)
     for i in settings['replicas']:
         i.write(parts)
         await i.drain()
