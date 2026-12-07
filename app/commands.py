@@ -162,7 +162,7 @@ async def cmd_sync(parts, respone, watched_keys, writer):
     res = b'+FULLRESYNC ' +  settings['replid'].encode() + b' 0' + b'\r\n'
     res += b'$' + str(len(EMPTY_RDB)).encode() + b'\r\n' + EMPTY_RDB
     settings['replicas'].append(writer)
-    print(settings,'ad')
+    print(settings,'adadadad')
     return res
 async def response(parts, respone, watched_keys, writer):
     try:
