@@ -67,7 +67,9 @@ async def main():
             await writer.drain()
             read = await reader.read(1024)
             parts = parser(read)
+            print("adadadad", parts)
             response(parts, [],{},writer)
+
     async with server:
         await server.serve_forever()
         
