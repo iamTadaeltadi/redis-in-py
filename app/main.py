@@ -69,7 +69,7 @@ async def main():
 
             parts, left = parser(read)
             print(parts,'adadadad224')
-            response(parts, [],{},writer)
+            await response(parts, [],{},writer)
 
     async with server:
         await server.serve_forever()
