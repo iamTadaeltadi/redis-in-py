@@ -4,6 +4,7 @@ from enum import Enum
 import time
 from app.resp import Type, build_resp, queue, OK,PONG
 from app.store import lists,last_modified,strings, blpop_waiters
+import base64
 
 from app.config import settings
 NOT_QUEUED = {b'WATCH', b'DISCARD', b'EXEC'}
@@ -155,8 +156,11 @@ async def cmd_replicate(parts, respone, watched_keys):
     return OK
 
 async def cmd_sync(parts, respone, watched_keys):
+    EMPTY_RDB = base64.b64decode(
+    "UkVESVMwMDEx+glyZWRpcy12ZXIFNy4yLjD6CnJlZGlzLWJpdHPAQPoFY3RpbWXCbQi8ZfoIdXNlZC1tZW3CsMQQAPoIYW9mLWJhc2XAAP/wbjv+wP9aog=="
+)
     res = b'+FULLRESYNC ' +  settings['replid'].encode() + b' 0' + b'\r\n'
-    print('asdad', res)
+    res += b'$' + str(len(EMPTY_RDB)).encode() + '\r\n' + EMPTY_RDB
     return res
 async def response(parts, respone, watched_keys):
     try:
