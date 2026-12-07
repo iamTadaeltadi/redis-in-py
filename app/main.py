@@ -22,7 +22,7 @@ async def handler(reader, writer):
 
         for index in range(len(commands)):
           
-            res = await response(commands[index], queued, watched_keys)
+            res = await response(commands[index], queued, watched_keys, writer)
 
 
             writer.write(res)

@@ -9,7 +9,7 @@ import base64
 from app.config import settings
 NOT_QUEUED = {b'WATCH', b'DISCARD', b'EXEC'}
 
-async def cmd_watch(parts, queued, watched_keys):
+async def cmd_watch(parts, queued, watched_keys , writer):
     if len(queued) > 0:
         return b'-ERR WATCH inside MULTI is not allowed\r\n'
     timee = time.time()
@@ -18,7 +18,7 @@ async def cmd_watch(parts, queued, watched_keys):
     return OK
 
 
-async def cmd_discard(parts, queued, watched_keys):
+async def cmd_discard(parts, queued, watched_keys , writer):
     if len(queued) > 0:
         queued.clear()
         watched_keys.clear()
@@ -26,25 +26,25 @@ async def cmd_discard(parts, queued, watched_keys):
     return b'-ERR DISCARD without MULTI\r\n'
 
 
-async def cmd_unwatch(parts, queued, watched_keys):
+async def cmd_unwatch(parts, queued, watched_keys , writer):
     watched_keys.clear()
     return OK
 
 
-async def cmd_ping(parts, queued, watched_keys):
+async def cmd_ping(parts, queued, watched_keys , writer):
     return PONG
 
 
-async def cmd_echo(parts, queued, watched_keys):
+async def cmd_echo(parts, queued, watched_keys , writer):
     return build_resp(Type.BULKSTRING, [parts[1]])
 
 
-async def cmd_multi(parts, queued, watched_keys):
+async def cmd_multi(parts, queued, watched_keys , writer):
     queued.append('')
     return OK
 
 
-async def cmd_set(parts, queued, watched_keys):
+async def cmd_set(parts, queued, watched_keys , writer):
     timee = time.time()
     if len(parts) > 4 and parts[3].upper() == b'PX':
         strings[parts[1]] = (parts[2], timee + int(parts[4]) / 1000)
@@ -56,7 +56,7 @@ async def cmd_set(parts, queued, watched_keys):
     return OK
 
 
-async def cmd_get(parts, queued, watched_keys):
+async def cmd_get(parts, queued, watched_keys , writer):
     arg = strings.get(parts[1])
     if arg and arg[1] > time.time():
         return b'$' + str(len(arg[0])).encode() + b'\r\n' + arg[0] + b'\r\n'
@@ -64,7 +64,7 @@ async def cmd_get(parts, queued, watched_keys):
     return b'$-1\r\n'
 
 
-async def cmd_incr(parts, queued, watched_keys):
+async def cmd_incr(parts, queued, watched_keys , writer):
     val = strings.get(parts[1], (b'0', float("inf")))
     count = val[0]
     if not count.isdigit():
@@ -74,7 +74,7 @@ async def cmd_incr(parts, queued, watched_keys):
     return build_resp(Type.INT, [], True, int(count) + 1)
 
 
-async def cmd_rpush(parts, queued, watched_keys):
+async def cmd_rpush(parts, queued, watched_keys , writer):
     key = parts[1]
     for item in parts[2:]:
         lists[key].append(item)
@@ -84,7 +84,7 @@ async def cmd_rpush(parts, queued, watched_keys):
     last_modified[key] = time.time()
     return res
 
-async def cmd_lpush(parts, queued, watched_keys):
+async def cmd_lpush(parts, queued, watched_keys , writer):
     key = parts[1]
     for item in parts[2:]:
         lists[key].insert(0, item)
@@ -95,11 +95,11 @@ async def cmd_lpush(parts, queued, watched_keys):
     return res
 
 
-async def cmd_llen(parts, queued, watched_keys):
+async def cmd_llen(parts, queued, watched_keys , writer):
     return build_resp(Type.INT, [], True, len(lists[parts[1]]))
 
 
-async def cmd_lpop(parts, queued, watched_keys):
+async def cmd_lpop(parts, queued, watched_keys , writer):
     key = parts[1]
     if len(lists[key]) == 0:
         return build_resp(Type.BULKSTRING, [])
@@ -111,7 +111,7 @@ async def cmd_lpop(parts, queued, watched_keys):
     return build_resp(Type.ARRAY, popped)
 
 
-async def cmd_lrange(parts, queued, watched_keys):
+async def cmd_lrange(parts, queued, watched_keys , writer):
     element = lists[parts[1]]
     first = int(parts[2])
     last = int(parts[3])
@@ -123,7 +123,7 @@ async def cmd_lrange(parts, queued, watched_keys):
     return build_resp(Type.ARRAY, items, emptycaseNull=False)
 
 
-async def cmd_blpop(parts, queued, watched_keys):
+async def cmd_blpop(parts, queued, watched_keys , writer):
     key = parts[1]
     timee = float(parts[2]) if len(parts) > 2 else None
     if timee == 0:
@@ -145,7 +145,7 @@ async def cmd_blpop(parts, queued, watched_keys):
 
 
 
-async def cmd_info(parts, respone, watched_keys):
+async def cmd_info(parts, respone, watched_keys, writer):
     # print("ssss")
     res = build_resp(Type.BULKSTRING, [b'role:' + settings['role'].encode() + b'master_replid:' + settings['replid'].encode() + b'nmaster_repl_offset:'  + str(settings['offset']).encode()])
     print("adadad",res)
@@ -155,25 +155,26 @@ async def cmd_info(parts, respone, watched_keys):
 async def cmd_replicate(parts, respone, watched_keys):
     return OK
 
-async def cmd_sync(parts, respone, watched_keys):
+async def cmd_sync(parts, respone, watched_keys, writer):
     EMPTY_RDB = base64.b64decode(
     "UkVESVMwMDEx+glyZWRpcy12ZXIFNy4yLjD6CnJlZGlzLWJpdHPAQPoFY3RpbWXCbQi8ZfoIdXNlZC1tZW3CsMQQAPoIYW9mLWJhc2XAAP/wbjv+wP9aog=="
 )
     res = b'+FULLRESYNC ' +  settings['replid'].encode() + b' 0' + b'\r\n'
     res += b'$' + str(len(EMPTY_RDB)).encode() + b'\r\n' + EMPTY_RDB
+    settings['replicas'].append(writer)
+    print(settings,'ad')
     return res
-async def response(parts, respone, watched_keys):
+async def response(parts, respone, watched_keys, writer):
     try:
         if len(respone) > 0 and parts[0].upper() not in  NOT_QUEUED:
             respone.append(parts)
             return queue
-        print(parts)
         res = await COMMANDS[parts[0].upper()](parts, respone, watched_keys)
         return res  
     except:
         return b'-ERR unknown command\r\n'
 
-async def cmd_exec(parts, queued, watched_keys):
+async def cmd_exec(parts, queued, watched_keys , writer):
     if len(queued) == 0:
         res = b'-ERR EXEC without MULTI\r\n'
 
