@@ -68,7 +68,7 @@ async def main():
             print("adadadad", read)
 
             parts = parser(read)
-            print(parts)
+            print(parts,'adadadad224')
             response(parts, [],{},writer)
 
     async with server:
