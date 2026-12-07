@@ -37,6 +37,18 @@ async def main():
     parser_args.add_argument('--port', type=int, default=6379)
     parser_args.add_argument('--replicaof', type=str, default=None)
     args = parser_args.parse_args()
+
+
+
+            
+
+    server = await asyncio.start_server(handler,'localhost', args.port)
+
+    async with server:
+        await server.serve_forever()
+
+
+
     if args.replicaof is not None:
         settings["role"] = "slave"
         host, port = args.replicaof.split()
@@ -62,16 +74,6 @@ async def main():
             read = await reader.read(1024)
             parts = parser(read)
             response(parts, [],{},writer)
-
-            
-            
-
-
-    server = await asyncio.start_server(handler,'localhost', args.port)
-
-    async with server:
-        await server.serve_forever()
-
 
 
 if __name__ == "__main__":
