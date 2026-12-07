@@ -168,8 +168,9 @@ async def cmd_sync(parts, respone, watched_keys, writer):
 
 async def send_to_replicas(parts):
     print("1313123")
-    print(parts)
     parts = build_resp(Type.ARRAY, parts)
+    print(parts)
+
     for i in settings['replicas']:
         i.write(parts)
         await i.drain()
@@ -202,7 +203,7 @@ async def cmd_exec(parts, queued, watched_keys , writer):
         else:
             res = b'*' + str(len(queued)-1).encode() + b'\r\n'
             for i in range(1, len(queued)):
-                res += await response(queued[i], [], watched_keys)
+                res += await response(queued[i], [], watched_keys,writer)
     queued.clear()
     watched_keys.clear()
     return res 
