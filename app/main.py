@@ -44,11 +44,6 @@ async def main():
 
     server = await asyncio.start_server(handler,'localhost', args.port)
 
-    async with server:
-        await server.serve_forever()
-
-
-
     if args.replicaof is not None:
         settings["role"] = "slave"
         host, port = args.replicaof.split()
@@ -68,12 +63,17 @@ async def main():
             await writer.drain()
             res = build_resp(Type.ARRAY, [b'PSYNC', b'?', b'-1'])
             await reader.read(1024)
-
             writer.write(res)
             await writer.drain()
+            async with server:
+                await server.serve_forever()
             read = await reader.read(1024)
             parts = parser(read)
             response(parts, [],{},writer)
+    else:
+         async with server:
+            await server.serve_forever()
+        
 
 
 if __name__ == "__main__":
