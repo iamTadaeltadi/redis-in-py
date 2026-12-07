@@ -180,7 +180,7 @@ async def response(parts, respone, watched_keys, writer):
             return queue
         res = await COMMANDS[parts[0].upper()](parts, respone, watched_keys, writer)
 
-        if COMMANDS[parts[0].upper()] in WRITE_COMMANDS:
+        if parts[0].upper() in WRITE_COMMANDS:
             send_to_replicas()
         return res  
     except:
