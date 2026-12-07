@@ -8,6 +8,7 @@ import base64
 
 from app.config import settings
 NOT_QUEUED = {b'WATCH', b'DISCARD', b'EXEC'}
+WRITE_COMMANDS = {b'SET', b'INCR', b'RPUSH', b'LPUSH', b'LPOP', b'BLPOP'}
 
 async def cmd_watch(parts, queued, watched_keys , writer):
     if len(queued) > 0:
@@ -165,7 +166,7 @@ async def cmd_sync(parts, respone, watched_keys, writer):
     return res
 
 
-async def send_to_replicas(parts, respone, watched_keys, writer):
+async def send_to_replicas():
     for i in settings['replicas']:
         i.write(i)
         await i.drain()
@@ -178,7 +179,8 @@ async def response(parts, respone, watched_keys, writer):
             return queue
         res = await COMMANDS[parts[0].upper()](parts, respone, watched_keys, writer)
 
-        if COMMANDS[parts[0].upper() in WRITECOMMANDS
+        if COMMANDS[parts[0].upper()] in WRITE_COMMANDS:
+            send_to_replicas()
         return res  
     except:
         return b'-ERR unknown command\r\n'
