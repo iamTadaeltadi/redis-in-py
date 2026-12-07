@@ -15,6 +15,8 @@ async def handler(reader, writer):
     buffer = b''
     while True:
         data =  await reader.read(1024) 
+        print("aasdada", data)
+
         res = b''
         if not data:
             break
