@@ -59,7 +59,7 @@ async def main():
 
             writer.write(res)
             await writer.drain()
-            read = reader.read(1024)
+            read = await reader.read(1024)
             parts = parser(read)
             response(parts, [],{},writer)
 
