@@ -14,10 +14,11 @@ async def handler(reader, writer):
     watched_keys = {}
     buffer = b''
     while True:
-        data = buffer +  await reader.read(1024) 
+        data =  await reader.read(1024) 
         res = b''
         if not data:
             break
+        data = buffer + data
         commands, buffer = parser(data)
 
         for index in range(len(commands)):
@@ -44,7 +45,6 @@ async def main():
         writer.write(b'*1\r\n$4\r\nPING\r\n')
         await writer.drain()
         data = await reader.read(1024)
-        print(data)
         if data == PONG:
             res = build_resp(Type.ARRAY, [b'REPLCONF', b'listening-port', str(args.port).encode()])
             writer.write(res)
@@ -59,6 +59,12 @@ async def main():
 
             writer.write(res)
             await writer.drain()
+            read = reader.read(1024)
+            parser = parser(read)
+            response(parser, [],{},writer)
+
+            
+            
 
 
     server = await asyncio.start_server(handler,'localhost', args.port)

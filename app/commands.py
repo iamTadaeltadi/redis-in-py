@@ -183,7 +183,7 @@ async def response(parts, respone, watched_keys, writer):
             return queue
         res = await COMMANDS[parts[0].upper()](parts, respone, watched_keys, writer)
 
-        if parts[0].upper() in WRITE_COMMANDS:
+        if parts[0].upper() in WRITE_COMMANDS and settings['role'] == 'master':
             await send_to_replicas(parts)
         return res  
     except:
