@@ -112,6 +112,8 @@ async def cmd_lpop(parts, queued, watched_keys , writer):
     return build_resp(Type.ARRAY, popped)
 
 
+async def cmd_wait(parts, queued, watched_keys , writer):
+    return build_resp(Type.INT, [], True, 0)
 async def cmd_lrange(parts, queued, watched_keys , writer):
     element = lists[parts[1]]
     first = int(parts[2])
@@ -217,6 +219,7 @@ async def cmd_exec(parts, queued, watched_keys , writer):
     
 
 COMMANDS = {
+    b'WAIT':cmd_wait, 
     b'PSYNC':cmd_sync,
     b'REPLCONF':cmd_replicate,
      b'INFO': cmd_info,
