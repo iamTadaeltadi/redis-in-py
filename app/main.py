@@ -33,7 +33,23 @@ async def handler(reader, writer):
 
     writer.close()
     
- 
+
+
+async def handshake(writer, reader,args):
+        res = build_resp(Type.ARRAY, [b'REPLCONF', b'listening-port', str(args.port).encode()])
+        writer.write(res)
+        await writer.drain()
+        await reader.read(1024)
+
+        res = build_resp(Type.ARRAY, [b'REPLCONF', b'capa', b'psync2'])
+        writer.write(res)
+        await writer.drain()
+        res = build_resp(Type.ARRAY, [b'PSYNC', b'?', b'-1'])
+        await reader.read(1024)
+        writer.write(res)
+        await writer.drain()
+
+
 async def main():
     parser_args = argparse.ArgumentParser()
     parser_args.add_argument('--port', type=int, default=6379)
@@ -49,27 +65,28 @@ async def main():
         reader, writer = await asyncio.open_connection(host, int(port))
         writer.write(b'*1\r\n$4\r\nPING\r\n')
         await writer.drain()
-        data = await reader.read(1024)
-        if data == PONG:
-            res = build_resp(Type.ARRAY, [b'REPLCONF', b'listening-port', str(args.port).encode()])
-            writer.write(res)
-            await writer.drain()
-            await reader.read(1024)
+        while True:
+            data = await reader.read(1024)
+            if not data:
+                break
+            if data == PONG:
+                await handshake(writer, reader, args)
+            else:
+                parts , lefts = parser(data)
+                for i in parts:
+                    if i[-1] == b'*':
+                        res = await response(i,[], {},writer)
+                        writer.write(res)
+                        writer.drain()
+                    else:
+                        await response(i,[], {},writer)
+        
 
-            res = build_resp(Type.ARRAY, [b'REPLCONF', b'capa', b'psync2'])
-            writer.write(res)
-            await writer.drain()
-            res = build_resp(Type.ARRAY, [b'PSYNC', b'?', b'-1'])
-            await reader.read(1024)
-            writer.write(res)
-            await writer.drain()
-            read = await reader.read(1024)
-            read =  await reader.read(1024)
-            print("adadadad", read)
 
-            parts, left = parser(read)
-            for i in parts:
-                await response(i, [],{},writer)
+
+            
+            
+
 
     async with server:
         await server.serve_forever()
