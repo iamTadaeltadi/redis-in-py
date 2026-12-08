@@ -1,8 +1,10 @@
+from app.config import settings
 def parser(data:bytes):
 
     n = len(data)
     result = []
     c = 0
+    minus = 0
     try:
         while c < n:
             if data[c:c+1] == b'*':
@@ -12,6 +14,8 @@ def parser(data:bytes):
                 if x >= n :
                     if result:
                         result.pop()
+                    if settings['role'] != 'master':
+                        settings['offset'] += start
                     return (result, data[start:])
                 while data[x :x +1].isdigit():
                     x +=1
@@ -21,6 +25,8 @@ def parser(data:bytes):
                     if c+1 >=n:
                         if result:
                             result.pop()
+                        if settings['role'] != 'master':
+                            settings['offset'] += start
                         return (result, data[start:])
                     xx = c +1
                     while data[xx: xx +1].isdigit():
@@ -30,6 +36,8 @@ def parser(data:bytes):
                     if c + count + 2 > n :
                         if result:
                             result.pop()
+                        if settings['role'] != 'master':
+                            settings['offset'] += start
                         return (result, data[start:])
                     result[-1].append(data[c:c + count])
                     c = c + count
@@ -37,6 +45,9 @@ def parser(data:bytes):
                     c += 2 
             else:
                 c+=1
+                minus +=1
+        if settings['role'] != 'master':
+            settings['offset'] += (c-minus)
         return (result, b'')
     except:
         return ([],data)

@@ -48,7 +48,20 @@ async def handshake(writer, reader,args):
         await reader.read(1024)
         writer.write(res)
         await writer.drain()
+        d = await reader.read(1024)
+        parts = parser(d)
+        return parts 
 
+async def caller(parts, writer, first = False):
+    for i in parts:
+        if i[-1] == b'*':
+            if first:
+                settings['offset'] = 0
+            res = await response(i,[], {},writer)
+            writer.write(res)
+            await writer.drain()
+        else:
+            await response(i,[], {},writer)
 
 async def main():
     parser_args = argparse.ArgumentParser()
@@ -70,23 +83,11 @@ async def main():
             if not data:
                 break
             if data == PONG:
-                await handshake(writer, reader, args)
+                parts, left = await handshake(writer, reader, args)
+                x = await caller(parts, writer, True)
             else:
                 parts , lefts = parser(data)
-                for i in parts:
-                    if i[-1] == b'*':
-                        res = await response(i,[], {},writer)
-                        writer.write(res)
-                        writer.drain()
-                    else:
-                        await response(i,[], {},writer)
-        
-
-
-
-            
-            
-
+                await caller(parts, writer)
 
     async with server:
         await server.serve_forever()
