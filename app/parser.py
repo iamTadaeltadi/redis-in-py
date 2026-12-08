@@ -35,6 +35,8 @@ def parser(data:bytes):
                     c = c + count
                     
                     c += 2 
+            else:
+                c+=1
         return (result, b'')
     except:
         return ([],data)
