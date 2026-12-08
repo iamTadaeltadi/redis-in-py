@@ -75,10 +75,7 @@ async def main():
                 parts , lefts = parser(data)
                 for i in parts:
                     if i[-1] == b'*':
-                        print("asdad121212131232")
-                        print(i)
                         res = await response(i,[], {},writer)
-                        print(res)
                         writer.write(res)
                         writer.drain()
                     else:
