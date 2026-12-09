@@ -113,7 +113,7 @@ async def cmd_lpop(parts, queued, watched_keys , writer):
 
 
 async def cmd_wait(parts, queued, watched_keys , writer):
-    return build_resp(Type.INT, [], True, 0)
+    return build_resp(Type.INT, [], True, len(settings['replicas']))
 async def cmd_lrange(parts, queued, watched_keys , writer):
     element = lists[parts[1]]
     first = int(parts[2])
@@ -155,10 +155,8 @@ async def cmd_info(parts, respone, watched_keys, writer):
 
 
 async def cmd_replicate(parts, respone, watched_keys, writer):
-    print("asdadwerr77", parts)
     if parts[-1] ==b'*':
         res =  build_resp(Type.ARRAY, [b'REPLCONF' , b'ACK', str(int(settings['offset'])).encode()])
-        print('asd777',res)
         return res
     return OK
 
@@ -184,7 +182,6 @@ async def send_to_replicas(parts):
 
 async def response(parts, respone, watched_keys, writer):
     try:
-        print("hellow", parts, respone)
         if len(respone) > 0 and parts[0].upper() not in  NOT_QUEUED:
             respone.append(parts)
             return queue

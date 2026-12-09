@@ -3,6 +3,8 @@ from enum import Enum
 
 OK = b'+OK\r\n'
 PONG = b'+PONG\r\n'
+PING = b'+PING\r\n'
+
 queue = b'+QUEUED\r\n'
 class Type(Enum):
     BULKSTRING = 'bulk_string'
