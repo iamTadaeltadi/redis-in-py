@@ -6,5 +6,6 @@ settings = {
     "role": "master",
     'offset':0,
     'replid' :raplid,
-    'replicas':[]
+    'replicas':[],
+    'global':[]
 }

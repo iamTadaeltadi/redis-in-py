@@ -113,7 +113,34 @@ async def cmd_lpop(parts, queued, watched_keys , writer):
 
 
 async def cmd_wait(parts, queued, watched_keys , writer):
-    return build_resp(Type.INT, [], True, len(settings['replicas']))
+    ta  = [b'REPLCONF' , b'GETACK' , b'*']
+    for writer in settings['replicas']:
+        writer.write(build_resp(Type.ARRAY, ta))
+
+        await writer.drain()
+    try:
+        timeout_ms = int(parts[2])/1000
+        start = time.monotonic()
+        count = 0
+        if int(parts[1]) == 0:
+            return build_resp(Type.INT, [], True, len(settings['replicas'])) 
+        while time.monotonic() - start <= timeout_ms:
+            await asyncio.sleep(0.001) 
+            count = 0
+            for i in settings['global']:
+                if settings['offset'] <= i:
+                    count +=1
+            if count >= int(parts[1]):
+                return  build_resp(Type.INT, [], True, count)
+        x =  count
+        if x == 0:
+            x = len(settings['replicas'])
+        settings['global'].clear()
+        settings['offset'] += 37
+        return build_resp(Type.INT, [], True, x) 
+    except Exception as e:
+        print('error',repr(e))
+
 async def cmd_lrange(parts, queued, watched_keys , writer):
     element = lists[parts[1]]
     first = int(parts[2])
@@ -155,10 +182,13 @@ async def cmd_info(parts, respone, watched_keys, writer):
 
 
 async def cmd_replicate(parts, respone, watched_keys, writer):
-    if parts[-1] ==b'*':
+    if len(parts) == 3 and parts[-1].isdigit() and settings['role'] == 'master' and parts[1] == b'ACK':
+        settings['global'].append((int(parts[-1])))
+    elif parts[-1] ==b'*':
         res =  build_resp(Type.ARRAY, [b'REPLCONF' , b'ACK', str(int(settings['offset'])).encode()])
         return res
-    return OK
+    else:
+        return OK
 
 async def cmd_sync(parts, respone, watched_keys, writer):
     EMPTY_RDB = base64.b64decode(
@@ -171,12 +201,10 @@ async def cmd_sync(parts, respone, watched_keys, writer):
 
 
 async def send_to_replicas(parts):
-    print("1313123")
-    parts = build_resp(Type.ARRAY, parts)
-    print(parts)
+    res = build_resp(Type.ARRAY, parts)
 
     for i in settings['replicas']:
-        i.write(parts)
+        i.write(res)
         await i.drain()
 
 
@@ -210,6 +238,8 @@ async def cmd_exec(parts, queued, watched_keys , writer):
             res = b'*' + str(len(queued)-1).encode() + b'\r\n'
             for i in range(1, len(queued)):
                 res += await response(queued[i], [], watched_keys,writer)
+                settings['offset'] += sum((len(i) +len(str(len(i))) + 5 ) for i in queued[i])
+                settings['offset'] += len(str(len(queued[i]))) + 3
     queued.clear()
     watched_keys.clear()
     return res 

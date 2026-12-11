@@ -8,7 +8,10 @@ from app.store import blpop_waiters
 from app.parser import parser
 from app.commands import response
 
-from app.resp import PONG
+from app.resp import PONG, queue
+
+WRITE_COMMANDS = {b'SET', b'INCR', b'RPUSH', b'LPUSH', b'LPOP', b'BLPOP'}
+
 async def handler(reader, writer):
     queued = []
     watched_keys = {}
@@ -22,16 +25,24 @@ async def handler(reader, writer):
         commands, buffer = parser(data)
 
         for index in range(len(commands)):
+
           
             res = await response(commands[index], queued, watched_keys, writer)
 
+            if res:
+                writer.write(res)
+                await writer.drain()
+        if settings['role'] == 'master':
+             if res and res == queue:
+                 continue
+             for part in commands:
 
-            writer.write(res)
-            await writer.drain()   
+                if part[0].upper() in WRITE_COMMANDS :
+                    settings['offset'] += sum((len(i) +len(str(len(i))) + 5 ) for i in part)
+                    settings['offset'] += len(str(len(part))) + 3
+                    
 
     writer.close()
-    
-
 
 async def handshake(writer, reader,args):
     res = build_resp(Type.ARRAY, [b'REPLCONF', b'listening-port', str(int(args.port)).encode()])
@@ -46,9 +57,6 @@ async def handshake(writer, reader,args):
     writer.write(res)
     await writer.drain()
 
-
-
-
 async def main():
     parser_args = argparse.ArgumentParser()
     parser_args.add_argument('--port', type=int, default=6379)
@@ -61,7 +69,6 @@ async def main():
     if args.replicaof is not None:
         settings['role'] = 'slave'
         host, port = args.replicaof.split()
-        print(host, port)
         reader , writer = await asyncio.open_connection(host, int(port))
         writer.write(build_resp(Type.ARRAY, [b'PING']))
         await writer.drain()
@@ -75,7 +82,7 @@ async def main():
                 await handshake(writer, reader,args)
             else:
                 parts , leftover = parser(data)
-                print("asdadad", data, parts)
+
 
                 for part in parts:
                     if part == [b'REPLCONF', b'GETACK', b'*']:
