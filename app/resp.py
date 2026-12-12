@@ -6,14 +6,15 @@ PONG = b'+PONG\r\n'
 PING = b'+PING\r\n'
 
 queue = b'+QUEUED\r\n'
+
+NOT_QUEUED = {b'WATCH', b'DISCARD', b'EXEC'}
+WRITE_COMMANDS = {b'SET', b'INCR', b'RPUSH', b'LPUSH', b'LPOP'}
+
 class Type(Enum):
     BULKSTRING = 'bulk_string'
     STRING = 'string'
     ARRAY = 'array'
     INT = 'int'
-
-
-
 
 
 def build_resp(type:Type, contents, emptycaseNull = True, length = 0) -> bytes:

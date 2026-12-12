@@ -7,5 +7,7 @@ settings = {
     'offset':0,
     'replid' :raplid,
     'replicas':[],
-    'global':[]
+    'global':{}, 
+    'last_write': 0, 
+    'last_wait':0, 
 }

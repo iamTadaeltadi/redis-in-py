@@ -36,7 +36,6 @@ def parser(data:bytes):
                     
                     c += 2 
             elif data[c:c+1] == b'$':
-                print("c",c)
                 c+=1
                 x =c
                 while c < n and data[c:c+1].isdigit():
@@ -45,7 +44,6 @@ def parser(data:bytes):
                     continue
                 num = int(data[x:c])
                 c = (c + num ) +2
-                print("c",c)
 
             else:
                 c+=1
