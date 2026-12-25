@@ -110,10 +110,6 @@ async def cmd_lpop(parts, queued, watched_keys , writer):
     return build_resp(Type.ARRAY, popped)
 
 
-def clear(settings):
-    # settings['global'].clear()
-    settings['offset'] += 37
-
 async def cmd_wait(parts, queued, watched_keys , writer):
     ta  = [b'REPLCONF' , b'GETACK' , b'*']
     try:
@@ -135,9 +131,9 @@ async def cmd_wait(parts, queued, watched_keys , writer):
                 i.write(build_resp(Type.ARRAY, ta))
                 await i.drain()
             except:
-                del settings['global'][i]
-                settings['replicas'].remove(i)
-
+                settings['global'].pop(i, None)
+                settings['replicas'].discard(i)
+                   
       
 
         while time.monotonic() - start <= timeout_ms:
@@ -235,8 +231,8 @@ async def send_to_replicas(parts):
             i.write(res)
             await i.drain()
         except:
-            del settings['global'][i]
-            settings['replicas'].remove(i)
+            settings['global'].pop(i, None)
+            settings['replicas'].discard(i)
    
 
 
