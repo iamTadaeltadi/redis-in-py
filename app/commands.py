@@ -111,9 +111,8 @@ async def cmd_lpop(parts, queued, watched_keys , writer):
 
 
 def clear(settings):
-    settings['global'].clear()
+    # settings['global'].clear()
     settings['offset'] += 37
-    settings['last_wait'] = time.monotonic()
 
 async def cmd_wait(parts, queued, watched_keys , writer):
     ta  = [b'REPLCONF' , b'GETACK' , b'*']
@@ -121,29 +120,41 @@ async def cmd_wait(parts, queued, watched_keys , writer):
         timeout_ms = int(parts[2])/1000
         start = time.monotonic()
         count = 0
+        target = settings['offset']
+       
+       
+        for i in settings['global']:
+            if target <= settings['global'][i]:
+                count +=1
+        if count >= int(parts[1]):
+            return  build_resp(Type.INT, [], True, count)
 
-        if settings['last_wait'] >= settings['last_write']:
-            settings['last_wait'] = time.monotonic()
-            return build_resp(Type.INT, [], True, len(settings['replicas'])) 
-        for writer in settings['replicas']:
-            writer.write(build_resp(Type.ARRAY, ta))
-            await writer.drain()
+            
+        for i in list(settings['replicas']):
+            try:
+                i.write(build_resp(Type.ARRAY, ta))
+                await i.drain()
+            except:
+                del settings['global'][i]
+                settings['replicas'].remove(i)
+
+      
 
         while time.monotonic() - start <= timeout_ms:
             await asyncio.sleep(0.001) 
             count = 0
             for i in settings['global']:
-                if settings['offset'] <= settings['global'][i]:
+                if target <= settings['global'][i]:
                     count +=1
             if count >= int(parts[1]):
-                clear(settings)
+                settings['offset'] += 37
                 return  build_resp(Type.INT, [], True, count)
-        clear(settings)
+        settings['offset'] += 37
     
         return build_resp(Type.INT, [], True, count) 
     except Exception as e:
         # print('error',repr(e))
-        res = b'-ERR invalid arguments'
+        res = b'-ERR invalid arguments\r\n'
         return res
 
 async def cmd_lrange(parts, queued, watched_keys , writer):
@@ -188,10 +199,11 @@ async def cmd_info(parts, respone, watched_keys, writer):
 
 async def cmd_replicate(parts, respone, watched_keys, writer):
     if [b'REPLCONF', b'listening-port'] == parts[0:2]:
-         settings['global'][int(parts[2])] = 0
+         settings['global'][writer] = 0
+         return OK
     elif len(parts) == 3 and parts[-1].isdigit() and settings['role'] == 'master' and parts[1] == b'ACK':
         addr, port = writer.get_extra_info('peername')
-        settings['global'][int(port)] = int(parts[-1])
+        settings['global'][writer] = int(parts[-1])
     elif parts[-1] ==b'*':
         res =  build_resp(Type.ARRAY, [b'REPLCONF' , b'ACK', str(int(settings['offset'])).encode()])
         return res
@@ -199,22 +211,34 @@ async def cmd_replicate(parts, respone, watched_keys, writer):
         return OK
 
 async def cmd_sync(parts, respone, watched_keys, writer):
-    EMPTY_RDB = base64.b64decode(
-    "UkVESVMwMDEx+glyZWRpcy12ZXIFNy4yLjD6CnJlZGlzLWJpdHPAQPoFY3RpbWXCbQi8ZfoIdXNlZC1tZW3CsMQQAPoIYW9mLWJhc2XAAP/wbjv+wP9aog=="
-)
-    res = b'+FULLRESYNC ' +  settings['replid'].encode() + b' 0' + b'\r\n'
-    res += b'$' + str(len(EMPTY_RDB)).encode() + b'\r\n' + EMPTY_RDB
-    settings['replicas'].append(writer)
-    return res
+    try:
+        EMPTY_RDB = base64.b64decode(
+        "UkVESVMwMDEx+glyZWRpcy12ZXIFNy4yLjD6CnJlZGlzLWJpdHPAQPoFY3RpbWXCbQi8ZfoIdXNlZC1tZW3CsMQQAPoIYW9mLWJhc2XAAP/wbjv+wP9aog=="
+    )
+        res = b'+FULLRESYNC ' +  settings['replid'].encode() + b' 0' + b'\r\n'
+        res += b'$' + str(len(EMPTY_RDB)).encode() + b'\r\n' + EMPTY_RDB
+        settings['replicas'].add(writer)
+        return res
+    except Exception as e:
+        print(e, 'asdadsd')
+        res = b'-ERR \r\n'
+        return res
+
 
 
 async def send_to_replicas(parts):
    
     res = build_resp(Type.ARRAY, parts)
 
-    for i in settings['replicas']:
-        i.write(res)
-        await i.drain()
+    for i in list(settings['replicas']):
+        try:
+            i.write(res)
+            await i.drain()
+        except:
+            del settings['global'][i]
+            settings['replicas'].remove(i)
+   
+
 
 
     for part in parts:
@@ -234,9 +258,11 @@ async def response(parts, respone, watched_keys, writer):
         # print("sega", res)
 
         if parts[0].upper() in WRITE_COMMANDS and settings['role'] == 'master' and res and res[0:1] != b'-':
-            if parts[0] == b'BLPOP' and res[0:5] != b'*-1\r\n' :
-                parts = [b"LPOP", parts[0]]
-                await send_to_replicas(parts)
+            if parts[0].upper() == b'BLPOP':
+                if  res[0:5]  !=  b'*-1\r\n':
+                    await send_to_replicas([ b"LPOP", parts[1]])
+                return res
+            
             
             await send_to_replicas(parts)
         return res  
