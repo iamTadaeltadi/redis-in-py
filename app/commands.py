@@ -2,13 +2,11 @@ import asyncio
 from collections import defaultdict
 from enum import Enum
 import time
-from app.resp import Type, build_resp, queue, OK,PONG
+from app.resp import NOT_QUEUED, WRITE_COMMANDS, Type, build_resp, queue, OK,PONG
 from app.store import lists,last_modified,strings, blpop_waiters
 import base64
 
 from app.config import settings
-NOT_QUEUED = {b'WATCH', b'DISCARD', b'EXEC'}
-WRITE_COMMANDS = {b'SET', b'INCR', b'RPUSH', b'LPUSH', b'LPOP', b'BLPOP'}
 
 async def cmd_watch(parts, queued, watched_keys , writer):
     if len(queued) > 0:
@@ -112,6 +110,53 @@ async def cmd_lpop(parts, queued, watched_keys , writer):
     return build_resp(Type.ARRAY, popped)
 
 
+def clear(settings):
+    # settings['global'].clear()
+    settings['offset'] += 37
+
+async def cmd_wait(parts, queued, watched_keys , writer):
+    ta  = [b'REPLCONF' , b'GETACK' , b'*']
+    try:
+        timeout_ms = int(parts[2])/1000
+        start = time.monotonic()
+        count = 0
+        target = settings['offset']
+       
+       
+        for i in settings['global']:
+            if target <= settings['global'][i]:
+                count +=1
+        if count >= int(parts[1]):
+            return  build_resp(Type.INT, [], True, count)
+
+            
+        for i in list(settings['replicas']):
+            try:
+                i.write(build_resp(Type.ARRAY, ta))
+                await i.drain()
+            except:
+                del settings['global'][i]
+                settings['replicas'].remove(i)
+
+      
+
+        while time.monotonic() - start <= timeout_ms:
+            await asyncio.sleep(0.001) 
+            count = 0
+            for i in settings['global']:
+                if target <= settings['global'][i]:
+                    count +=1
+            if count >= int(parts[1]):
+                settings['offset'] += 37
+                return  build_resp(Type.INT, [], True, count)
+        settings['offset'] += 37
+    
+        return build_resp(Type.INT, [], True, count) 
+    except Exception as e:
+        # print('error',repr(e))
+        res = b'-ERR invalid arguments\r\n'
+        return res
+
 async def cmd_lrange(parts, queued, watched_keys , writer):
     element = lists[parts[1]]
     first = int(parts[2])
@@ -148,41 +193,63 @@ async def cmd_blpop(parts, queued, watched_keys , writer):
 
 async def cmd_info(parts, respone, watched_keys, writer):
     # print("ssss")
-    res = build_resp(Type.BULKSTRING, [b'role:' + settings['role'].encode() + b'master_replid:' + settings['replid'].encode() + b'nmaster_repl_offset:'  + str(settings['offset']).encode()])
+    res = build_resp(Type.BULKSTRING, [b'role:' + settings['role'].encode() + b'\r\n' +  b'master_replid:' + settings['replid'].encode() + b'\r\n' + b'master_repl_offset:'  + str(settings['offset']).encode()])
     return res
 
 
 async def cmd_replicate(parts, respone, watched_keys, writer):
-    print("asdadwerr77", parts)
-    if parts[-1] ==b'*':
+    if [b'REPLCONF', b'listening-port'] == parts[0:2]:
+         settings['global'][writer] = 0
+         return OK
+    elif len(parts) == 3 and parts[-1].isdigit() and settings['role'] == 'master' and parts[1] == b'ACK':
+        addr, port = writer.get_extra_info('peername')
+        settings['global'][writer] = int(parts[-1])
+    elif parts[-1] ==b'*':
         res =  build_resp(Type.ARRAY, [b'REPLCONF' , b'ACK', str(int(settings['offset'])).encode()])
-        print('asd777',res)
         return res
-    return OK
+    else:
+        return OK
 
 async def cmd_sync(parts, respone, watched_keys, writer):
-    EMPTY_RDB = base64.b64decode(
-    "UkVESVMwMDEx+glyZWRpcy12ZXIFNy4yLjD6CnJlZGlzLWJpdHPAQPoFY3RpbWXCbQi8ZfoIdXNlZC1tZW3CsMQQAPoIYW9mLWJhc2XAAP/wbjv+wP9aog=="
-)
-    res = b'+FULLRESYNC ' +  settings['replid'].encode() + b' 0' + b'\r\n'
-    res += b'$' + str(len(EMPTY_RDB)).encode() + b'\r\n' + EMPTY_RDB
-    settings['replicas'].append(writer)
-    return res
+    try:
+        EMPTY_RDB = base64.b64decode(
+        "UkVESVMwMDEx+glyZWRpcy12ZXIFNy4yLjD6CnJlZGlzLWJpdHPAQPoFY3RpbWXCbQi8ZfoIdXNlZC1tZW3CsMQQAPoIYW9mLWJhc2XAAP/wbjv+wP9aog=="
+    )
+        res = b'+FULLRESYNC ' +  settings['replid'].encode() + b' 0' + b'\r\n'
+        res += b'$' + str(len(EMPTY_RDB)).encode() + b'\r\n' + EMPTY_RDB
+        settings['replicas'].add(writer)
+        return res
+    except Exception as e:
+        print(e, 'asdadsd')
+        res = b'-ERR \r\n'
+        return res
+
 
 
 async def send_to_replicas(parts):
-    print("1313123")
-    parts = build_resp(Type.ARRAY, parts)
-    print(parts)
+   
+    res = build_resp(Type.ARRAY, parts)
 
-    for i in settings['replicas']:
-        i.write(parts)
-        await i.drain()
+    for i in list(settings['replicas']):
+        try:
+            i.write(res)
+            await i.drain()
+        except:
+            del settings['global'][i]
+            settings['replicas'].remove(i)
+   
+
+
+
+    for part in parts:
+        settings['offset'] += len(part) +len(str(len(part))) + 5 
+    
+    settings['offset'] += len(str(len(parts))) + 3
+    settings['last_write'] = time.monotonic()
 
 
 async def response(parts, respone, watched_keys, writer):
     try:
-        print("hellow", parts, respone)
         if len(respone) > 0 and parts[0].upper() not in  NOT_QUEUED:
             respone.append(parts)
             return queue
@@ -190,7 +257,13 @@ async def response(parts, respone, watched_keys, writer):
         res = await COMMANDS[parts[0].upper()](parts, respone, watched_keys, writer)
         # print("sega", res)
 
-        if parts[0].upper() in WRITE_COMMANDS and settings['role'] == 'master':
+        if parts[0].upper() in WRITE_COMMANDS and settings['role'] == 'master' and res and res[0:1] != b'-':
+            if parts[0].upper() == b'BLPOP':
+                if  res[0:5]  !=  b'*-1\r\n':
+                    await send_to_replicas([ b"LPOP", parts[1]])
+                return res
+            
+            
             await send_to_replicas(parts)
         return res  
     except:
@@ -217,6 +290,7 @@ async def cmd_exec(parts, queued, watched_keys , writer):
     
 
 COMMANDS = {
+    b'WAIT':cmd_wait, 
     b'PSYNC':cmd_sync,
     b'REPLCONF':cmd_replicate,
      b'INFO': cmd_info,

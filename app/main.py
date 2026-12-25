@@ -3,20 +3,20 @@ from collections import defaultdict
 import argparse
 from app.config import settings
 
-from app.resp import build_resp, Type
+from app.resp import WRITE_COMMANDS, build_resp, Type
 from app.store import blpop_waiters
 from app.parser import parser
 from app.commands import response
+import time
+from app.resp import PONG, queue
 
-from app.resp import PONG
+
 async def handler(reader, writer):
     queued = []
     watched_keys = {}
     buffer = b''
     while True:
         data =  await reader.read(1024) 
-        print("aasdada", data)
-
         res = b''
         if not data:
             break
@@ -27,28 +27,25 @@ async def handler(reader, writer):
           
             res = await response(commands[index], queued, watched_keys, writer)
 
-
-            writer.write(res)
-            await writer.drain()   
+            if res:
+                writer.write(res)
+                await writer.drain()
+                    
 
     writer.close()
-    
-
 
 async def handshake(writer, reader,args):
-        res = build_resp(Type.ARRAY, [b'REPLCONF', b'listening-port', str(args.port).encode()])
-        writer.write(res)
-        await writer.drain()
-        await reader.read(1024)
-
-        res = build_resp(Type.ARRAY, [b'REPLCONF', b'capa', b'psync2'])
-        writer.write(res)
-        await writer.drain()
-        res = build_resp(Type.ARRAY, [b'PSYNC', b'?', b'-1'])
-        await reader.read(1024)
-        writer.write(res)
-        await writer.drain()
-
+    res = build_resp(Type.ARRAY, [b'REPLCONF', b'listening-port', str(int(args.port)).encode()])
+    writer.write(res)
+    await writer.drain()
+    read = await reader.read(1024)
+    data = build_resp(Type.ARRAY, [b'REPLCONF', b'capa', b'psync2'])
+    writer.write(data)
+    await writer.drain()
+    read = await  reader.read(1024)
+    res = build_resp(Type.ARRAY, [b'PSYNC', b'?',b'-1'])
+    writer.write(res)
+    await writer.drain()
 
 async def main():
     parser_args = argparse.ArgumentParser()
@@ -60,32 +57,34 @@ async def main():
     server = await asyncio.start_server(handler,'localhost', args.port)
 
     if args.replicaof is not None:
-        settings["role"] = "slave"
+        settings['role'] = 'slave'
+        leftover = b''
         host, port = args.replicaof.split()
-        reader, writer = await asyncio.open_connection(host, int(port))
-        writer.write(b'*1\r\n$4\r\nPING\r\n')
-        await writer.drain()
+        reader , writer = await asyncio.open_connection(host, int(port))
+        writer.write(build_resp(Type.ARRAY, [b'PING']))
+        await writer.drain() 
+
         while True:
             data = await reader.read(1024)
             if not data:
                 break
+
             if data == PONG:
-                await handshake(writer, reader, args)
+                await handshake(writer, reader,args)
             else:
-                parts , lefts = parser(data)
-                for i in parts:
-                    if i[-1] == b'*':
-                        res = await response(i,[], {},writer)
+                parts , leftover = parser(leftover + data)
+
+
+                for part in parts:
+                    if part == [b'REPLCONF', b'GETACK', b'*']:
+                        res = await response(part, [], {}, writer)
                         writer.write(res)
-                        writer.drain()
+                        await writer.drain()
                     else:
-                        await response(i,[], {},writer)
-        
-
-
-
-            
-            
+                        await response(part, [], {}, writer)
+                    settings['offset'] += sum((len(i) +len(str(len(i))) + 5 ) for i in part)
+                    settings['offset'] += len(str(len(part))) + 3
+                  
 
 
     async with server:

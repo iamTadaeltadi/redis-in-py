@@ -35,6 +35,16 @@ def parser(data:bytes):
                     c = c + count
                     
                     c += 2 
+            elif data[c:c+1] == b'$':
+                c+=1
+                x =c
+                while c < n and data[c:c+1].isdigit():
+                    c+=1
+                if not data[x:c]:
+                    continue
+                num = int(data[x:c])
+                c = (c + num ) +2
+
             else:
                 c+=1
         return (result, b'')
